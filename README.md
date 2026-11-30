@@ -25,7 +25,7 @@
 
 ## Getting started with Docker
 
-### Prerequisites
+## Prerequisites
 
 - Git
 - Docker and Docker Compose
