@@ -16,8 +16,8 @@
 
 ## Technologies
 
-- PHP 8.2+ and Laravel 12
-- MySQL 8
+- PHP and Laravel 
+- MySQL
 - Blade, Tailwind CSS, Alpine.js, and Vite
 - Chart.js for the financial chart
 - Docker and Docker Compose
