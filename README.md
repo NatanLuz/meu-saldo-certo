@@ -1,6 +1,4 @@
-# Meu Saldo Certo
-
-**Meu Saldo Certo** is a personal finance web application for tracking income and expenses, checking your balance, and reviewing financial activity over time.
+# Meu Saldo Certo is a personal finance web application for tracking income and expenses, checking your balance, and reviewing financial activity over time.
 
 ![Meu Saldo Certo dashboard](screenshots/dashboard.png)
 
