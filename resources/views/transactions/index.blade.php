@@ -3,6 +3,9 @@
         <div class="mx-auto max-w-7xl space-y-7 px-4 sm:px-6 lg:px-8">
             <div class="rounded-xl border border-gray-200/90 bg-white p-4 shadow-[0_12px_28px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900 sm:p-6">
                 <form method="GET" action="{{ route('transactions.index') }}" id="period-filter-form" class="space-y-4">
+                    @if ($expenseFocus)
+                        <input type="hidden" name="focus" value="{{ $expenseFocus->value }}">
+                    @endif
                     <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                         <div class="space-y-1">
                             <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-slate-400">Filtro de Período</p>
@@ -58,7 +61,7 @@
             @endif
 
             <div class="overflow-hidden rounded-xl border border-gray-200/90 bg-white p-4 shadow-[0_12px_28px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-                <h3 class="mb-5 text-lg font-semibold text-gray-800 dark:text-slate-100">Nova Transação</h3>
+                <h3 id="nova-transacao" class="mb-5 text-lg font-semibold text-gray-800 dark:text-slate-100">{{ $expensePreset ? 'Registrar despesa: '.$expensePreset->label() : 'Nova Transação' }}</h3>
 
                 <form method="POST" action="{{ route('transactions.store') }}" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5 xl:items-end xl:gap-6">
                     @csrf
@@ -71,7 +74,7 @@
                             'border-red-300 ring-2 ring-red-100 focus:border-red-400 focus:ring-red-100 dark:border-red-800 dark:ring-red-950 dark:focus:border-red-600 dark:focus:ring-red-950' => $errors->has('type'),
                         ]) required aria-invalid="@error('type') true @else false @enderror" aria-describedby="type-error">
                             <option value="income" @selected(old('type') === 'income')>Receita</option>
-                            <option value="expense" @selected(old('type') === 'expense')>Despesa</option>
+                            <option value="expense" @selected(old('type', $expensePreset ? 'expense' : null) === 'expense')>Despesa</option>
                         </select>
                         @error('type')
                             <p id="type-error" class="mt-1 text-sm font-medium text-red-700 dark:text-red-400">{{ $message }}</p>
@@ -104,7 +107,7 @@
 
                     <div class="w-full">
                         <label for="category_name" class="block text-sm font-medium text-gray-700 dark:text-slate-300">Categoria</label>
-                        <input id="category_name" name="category_name" type="text" maxlength="80" value="{{ old('category_name') }}" placeholder="Ex: Academia, Lazer, Streaming" @class([
+                        <input id="category_name" name="category_name" type="text" maxlength="80" value="{{ old('category_name', $expensePreset?->label()) }}" placeholder="Ex: Academia, Lazer, Streaming" @class([
                             'mt-2 h-10 block w-full rounded-xl border bg-white px-3 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 placeholder:text-gray-400 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500',
                             'border-gray-300 focus:border-green-500 focus:ring-green-100 dark:border-slate-700 dark:focus:border-green-500 dark:focus:ring-green-900/50' => ! $errors->has('category_name'),
                             'border-red-300 ring-2 ring-red-100 focus:border-red-400 focus:ring-red-100 dark:border-red-800 dark:ring-red-950 dark:focus:border-red-600 dark:focus:ring-red-950' => $errors->has('category_name'),
@@ -124,7 +127,10 @@
 
 
             <div class="overflow-hidden rounded-xl border border-gray-200/90 bg-white p-4 shadow-[0_12px_28px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-                <h3 class="mb-4 text-lg font-semibold text-gray-800 dark:text-slate-100">Suas Transações</h3>
+                <h3 class="mb-4 text-lg font-semibold text-gray-800 dark:text-slate-100">{{ $expenseFocus ? 'Despesas: '.$expenseFocus->label() : 'Suas Transações' }}</h3>
+                @if ($expenseFocus)
+                    <a href="{{ route('transactions.index', ['period' => $selectedPeriod]) }}" class="mb-4 inline-block text-sm font-semibold text-emerald-700 underline dark:text-emerald-300">Limpar filtro de categoria</a>
+                @endif
 
                 <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-slate-700">
                     <table class="min-w-[640px] divide-y divide-gray-200 text-sm sm:min-w-full">

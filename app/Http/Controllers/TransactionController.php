@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ExpenseFocus;
 use App\Http\Requests\StoreTransactionRequest;
 use App\Models\Category;
 use App\Models\Transaction;
@@ -19,7 +20,13 @@ class TransactionController extends Controller
         // O periodo e normalizado no model para impedir filtros invalidos na URL
         // e manter o mesmo comportamento independentemente do estado do frontend.
         $period = Transaction::normalizePeriod($request->string('period')->toString());
-        $baseQuery = $user->transactions()->forPeriod($period);
+        $focus = ExpenseFocus::fromQuery($request->query('focus'));
+        $expensePreset = ExpenseFocus::fromQuery($request->query('new_expense'));
+        $baseQuery = $user->transactions()->forPeriod($period)->getQuery();
+
+        if ($focus) {
+            $focus->filter($baseQuery);
+        }
 
         $transactions = (clone $baseQuery)
             ->with('category')
@@ -29,6 +36,8 @@ class TransactionController extends Controller
 
         return view('transactions.index', [
             'transactions' => $transactions,
+            'expenseFocus' => $focus,
+            'expensePreset' => $expensePreset,
             'selectedPeriod' => $period,
             'periodOptions' => Transaction::periodOptions(),
         ]);

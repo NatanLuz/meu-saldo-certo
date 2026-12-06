@@ -58,6 +58,30 @@
                 </div>
             </div>
 
+            <section aria-labelledby="expense-focus-heading" class="space-y-4">
+                <div>
+                    <h3 id="expense-focus-heading" class="text-lg font-semibold text-slate-900 dark:text-slate-100">Gastos em destaque</h3>
+                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Despesas lançadas neste mês, independentemente do filtro acima.</p>
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    @foreach ($expenseFocuses as ['focus' => $focus, 'total' => $total])
+                        <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <h4 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ $focus->label() }}</h4>
+                                <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Este mês</span>
+                            </div>
+                            <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ $focus->description() }}</p>
+                            <p class="mt-4 break-words text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-100">{{ formatCurrency($total) }}</p>
+                            <div class="mt-4 flex flex-wrap items-center gap-3">
+                                <a class="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800" href="{{ route('transactions.index', ['new_expense' => $focus->value]).'#nova-transacao' }}" aria-label="Registrar despesa de {{ $focus->label() }}">Registrar despesa</a>
+                                <a class="px-1 py-2 text-sm font-semibold text-emerald-700 underline dark:text-emerald-300" href="{{ route('transactions.index', ['focus' => $focus->value, 'period' => 'this_month']) }}" aria-label="Ver lançamentos de {{ $focus->label() }}">Ver lançamentos</a>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+
             <div class="mt-8 overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition duration-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 sm:p-6">
                 <div class="flex items-start justify-between gap-4">
                     <div>

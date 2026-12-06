@@ -87,7 +87,9 @@ class Transaction extends Model
         return match ($period) {
             self::PERIOD_7_DAYS => $query->where('date', '>=', self::periodStartDate(self::PERIOD_7_DAYS)),
             self::PERIOD_30_DAYS => $query->where('date', '>=', self::periodStartDate(self::PERIOD_30_DAYS)),
-            self::PERIOD_THIS_MONTH => $query->where('date', '>=', self::periodStartDate(self::PERIOD_THIS_MONTH)),
+            self::PERIOD_THIS_MONTH => $query
+                ->where('date', '>=', now()->startOfMonth()->toDateString())
+                ->where('date', '<', now()->startOfMonth()->addMonth()->toDateString()),
             default => $query,
         };
     }

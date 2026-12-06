@@ -10,6 +10,7 @@
 - View your balance, income and expense totals, and a comparison chart on the dashboard.
 - Filter by the last 7 days, last 30 days, current month, or full history; the dashboard also supports a custom date range.
 - User-specific data and authorization that prevents changes to other users' transactions.
+- Monthly travel and fitness expense cards, with shortcuts to record expenses or view matching transactions.
 - Responsive interface with light and dark themes.
 
 ## Technologies

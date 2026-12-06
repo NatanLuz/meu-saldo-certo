@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ExpenseFocus;
 use App\Models\Transaction;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -142,7 +143,7 @@ class DashboardController extends Controller
                 'expense' => array_values(array_map(fn (int $monthNumber): float => $expenseBy[$monthNumber] ?? 0.0, $monthNumbers)),
             ];
         } else {
-            // Agrupar por dia no intervalo [startDate .. today]
+            $end = $period === Transaction::PERIOD_THIS_MONTH ? now()->endOfMonth() : now()->startOfDay();
             $driver = DB::connection()->getDriverName();
             $dayExpression = $driver === 'sqlite'
                 ? "date(date)"
@@ -150,13 +151,13 @@ class DashboardController extends Controller
 
             $rawRows = (clone $baseQuery)
                 ->selectRaw("{$dayExpression} as day_key, type, SUM(amount) as total")
-                ->whereBetween('date', [$startDate->toDateString(), now()->toDateString()])
+                ->where('date', '>=', $startDate->toDateString())
+                ->where('date', '<', $end->copy()->addDay()->toDateString())
                 ->groupBy('day_key', 'type')
                 ->orderBy('day_key')
                 ->get();
 
             $cursor = $startDate->copy()->startOfDay();
-            $end = now()->startOfDay();
 
             $days = [];
             while ($cursor->lessThanOrEqualTo($end)) {
@@ -192,6 +193,16 @@ class DashboardController extends Controller
             'customStartDate' => $customStartDate?->toDateString(),
             'customEndDate' => $customEndDate?->toDateString(),
             'monthlyData' => $monthlyData,
+            'expenseFocuses' => array_map(function (ExpenseFocus $focus) use ($request): array {
+                $query = $request->user()->transactions()
+                    ->forPeriod(Transaction::PERIOD_THIS_MONTH)
+                    ->getQuery();
+
+                return [
+                    'focus' => $focus,
+                    'total' => $focus->filter($query)->sum('amount'),
+                ];
+            }, ExpenseFocus::cases()),
         ]);
     }
 
