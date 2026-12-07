@@ -101,7 +101,7 @@ With Composer development dependencies installed and `pdo_sqlite` enabled, run:
 php artisan test
 ```
 
-The local suite uses an in-memory SQLite database and does not need a frontend build or a manually generated key. The quality workflow builds the frontend separately and runs the suite against disposable MySQL 8. The test bootstrap rejects existing SQLite files and nonlocal MySQL databases; only explicitly opted-in, disposable MySQL databases ending in `_test` are accepted. The suite covers authentication, profiles, the dashboard, and transactions, including validation and authorization.
+The local suite uses an in-memory SQLite database and does not need a frontend build or a manually generated key. The quality workflow builds the frontend separately and runs the suite against disposable MySQL 8 and MariaDB 11.8 databases. The test bootstrap rejects SQLite files and nonlocal SQL servers. MySQL and MariaDB require a loopback TCP connection, a dedicated non-root user, a disposable database name ending in `_test`, and `RUN_MYSQL_TESTS=1`. The suite covers authentication, profiles, the dashboard, and transactions, including validation and authorization.
 
 ### Browser tests
 

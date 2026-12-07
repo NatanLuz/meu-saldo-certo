@@ -19,7 +19,7 @@ final class TestDatabaseGuard
             return;
         }
 
-        if ($driver === 'mysql' && $allowMysql
+        if (in_array($driver, ['mysql', 'mariadb'], true) && $allowMysql
             && ($connection['host'] ?? null) === '127.0.0.1'
             && empty($connection['unix_socket'])
             && preg_match('/^[a-z0-9_]+_test$/iD', $database)
@@ -28,7 +28,7 @@ final class TestDatabaseGuard
         }
 
         throw new RuntimeException(
-            'Tests require in-memory SQLite or a disposable loopback MySQL database ending in _test '
+            'Tests require in-memory SQLite or a disposable loopback MySQL/MariaDB database ending in _test '
             .'with a dedicated user and RUN_MYSQL_TESTS=1.',
         );
     }
