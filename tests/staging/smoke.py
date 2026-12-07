@@ -8,7 +8,7 @@ import time
 from datetime import date
 from html.parser import HTMLParser
 from http.cookiejar import CookieJar
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urljoin, urlsplit
 from urllib.request import HTTPCookieProcessor, HTTPSHandler, build_opener, urlopen
 
@@ -93,6 +93,23 @@ def verify_transaction(client):
     assert path == "/transactions" and CATEGORY in body and "123,45" in body
 
 
+def verify_invalid_period(client):
+    query = urlencode({"period": "custom", "start_date": "2026-02-29", "end_date": "2026-03-01"})
+    for page in ("/dashboard", "/transactions"):
+        try:
+            request(client, f"{page}?{query}")
+        except HTTPError as exc:
+            assert exc.code == 422 and urlsplit(exc.geturl()).path == page
+            with exc:
+                body = exc.read().decode()
+            assert "Corrija as datas do filtro" in body
+            assert 'value="2026-03-01"' in body
+            assert "123,45" not in body
+        else:
+            raise AssertionError(f"{page} did not reject the invalid date")
+    print("Invalid custom dates were rejected without exposing unfiltered results.")
+
+
 def login(client):
     path, _, _ = form(client, "/login", {"email": EMAIL, "password": UPDATED})
     assert path == "/dashboard", "Login with the reset password did not reach the dashboard"
@@ -147,6 +164,7 @@ if PHASE == "source":
         "category_name": CATEGORY, "date": date.today().isoformat(),
     })
     verify_transaction(user)
+    verify_invalid_period(user)
     password_reset()
 elif PHASE == "restored":
     user = session()

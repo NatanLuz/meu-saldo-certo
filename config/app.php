@@ -67,6 +67,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // Local day and month boundaries for financial dates; timestamps stay in UTC.
+    'calendar_timezone' => env('APP_CALENDAR_TIMEZONE', 'America/Sao_Paulo'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

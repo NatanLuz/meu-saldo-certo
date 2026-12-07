@@ -3,17 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ExpenseFocus;
+use App\Http\Requests\TransactionPeriodRequest;
 use App\Models\Transaction;
+use App\Support\FinancialCalendar;
 use App\Support\TransactionPeriod;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): View
+    public function __invoke(TransactionPeriodRequest $request): View
     {
-        $period = TransactionPeriod::fromRequest($request);
+        $today = FinancialCalendar::today();
+        $period = $request->period($today);
         $transactions = $request->user()->transactions();
         $baseQuery = $period->apply($transactions->getQuery());
         $totals = (clone $baseQuery)->toBase()
@@ -25,7 +27,7 @@ class DashboardController extends Controller
             )
             ->first();
         $monthlyExpenses = $request->user()->transactions()->getQuery();
-        TransactionPeriod::preset(Transaction::PERIOD_THIS_MONTH)->apply($monthlyExpenses);
+        TransactionPeriod::preset(Transaction::PERIOD_THIS_MONTH, $today)->apply($monthlyExpenses);
 
         return view('dashboard', [
             'incomeTotal' => number_format((float) $totals->income, 2, '.', ''),

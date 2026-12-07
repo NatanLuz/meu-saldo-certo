@@ -4,24 +4,23 @@ namespace App\Http\Controllers;
 
 use App\Enums\ExpenseFocus;
 use App\Http\Requests\StoreTransactionRequest;
+use App\Http\Requests\TransactionPeriodRequest;
 use App\Models\Category;
 use App\Models\Transaction;
-use App\Support\TransactionPeriod;
+use App\Support\FinancialCalendar;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TransactionController extends Controller
 {
-    public function index(Request $request): View
+    public function index(TransactionPeriodRequest $request): View
     {
         $this->authorize('viewAny', Transaction::class);
 
         $user = $request->user();
-        // O periodo e normalizado no model para impedir filtros invalidos na URL
-        // e manter o mesmo comportamento independentemente do estado do frontend.
-        $period = TransactionPeriod::fromRequest($request);
+        $today = FinancialCalendar::today();
+        $period = $request->period($today);
         $focus = ExpenseFocus::fromQuery($request->query('focus'));
         $expensePreset = ExpenseFocus::fromQuery($request->query('new_expense'));
         $baseQuery = $period->apply($user->transactions()->getQuery());
@@ -39,6 +38,7 @@ class TransactionController extends Controller
 
         return view('transactions.index', [
             'transactions' => $transactions,
+            'today' => $today->toDateString(),
             'expenseFocus' => $focus,
             'expensePreset' => $expensePreset,
             'selectedPeriod' => $period->key,
@@ -75,12 +75,13 @@ class TransactionController extends Controller
             ->with('status', 'Transação criada com sucesso.');
     }
 
-    public function edit(Request $request, Transaction $transaction): View
+    public function edit(Transaction $transaction): View
     {
         $this->authorize('update', $transaction);
 
         return view('transactions.edit', [
             'transaction' => $transaction,
+            'today' => FinancialCalendar::today()->toDateString(),
         ]);
     }
 

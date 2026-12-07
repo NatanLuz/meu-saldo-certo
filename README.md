@@ -103,6 +103,7 @@ The local test configuration defaults to an in-memory SQLite database. The quali
 ## Pre-deployment checklist
 
 - Use a staging database with MySQL 8 and test a fresh migration and restoring a backup before changing production. Never point tests at production.
+- Set `APP_CALENDAR_TIMEZONE` to the IANA timezone used for financial dates (defaults to `America/Sao_Paulo`). This controls the default transaction date and relative day/month filters, without changing stored dates or UTC timestamps. Custom date filters accept an open start or end; an invalid supplied date returns HTTP 422 without showing totals or transactions.
 - Set the production `APP_KEY` in the environment and keep it stable across releases. Use `APP_ENV=production`, `APP_DEBUG=false`, the HTTPS `APP_URL`, and secure session cookies.
 - The Docker entrypoint fails closed if configuration or migrations fail. Coordinate migrations before running multiple app replicas.
 - Use `/up` for process liveness and `/healthz` for database readiness. The readiness endpoint returns HTTP 503 when the database is unavailable.

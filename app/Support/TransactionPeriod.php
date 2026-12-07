@@ -3,9 +3,8 @@
 namespace App\Support;
 
 use App\Models\Transaction;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 final class TransactionPeriod
 {
@@ -15,28 +14,22 @@ final class TransactionPeriod
         public readonly ?Carbon $end,
     ) {}
 
-    public static function fromRequest(Request $request): self
+    public static function custom(?string $startDate, ?string $endDate): self
     {
-        $value = $request->query('period');
-        $key = Transaction::normalizePeriod(is_string($value) ? $value : null);
+        // Validated date-only inputs are labels, not instants to convert between timezones.
+        $start = $startDate === null ? null : Carbon::createFromFormat('!Y-m-d', $startDate, 'UTC');
+        $end = $endDate === null ? null : Carbon::createFromFormat('!Y-m-d', $endDate, 'UTC');
 
-        if ($key === Transaction::PERIOD_CUSTOM) {
-            $start = self::parseDate($request->query('start_date'));
-            $end = self::parseDate($request->query('end_date'));
-
-            if ($start && $end && $start->greaterThan($end)) {
-                [$start, $end] = [$end, $start];
-            }
-
-            return new self($key, $start, $end);
+        if ($start && $end && $start->greaterThan($end)) {
+            [$start, $end] = [$end, $start];
         }
 
-        return self::preset($key);
+        return new self(Transaction::PERIOD_CUSTOM, $start, $end);
     }
 
-    public static function preset(string $key): self
+    public static function preset(string $key, ?Carbon $today = null): self
     {
-        $today = today();
+        $today ??= FinancialCalendar::today();
 
         return match ($key) {
             Transaction::PERIOD_7_DAYS => new self($key, $today->copy()->subDays(6), $today),
@@ -57,16 +50,5 @@ final class TransactionPeriod
         }
 
         return $query;
-    }
-
-    private static function parseDate(mixed $value): ?Carbon
-    {
-        if (! is_string($value) || ! preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $value, $parts)
-            || (int) $parts[1] < 1000 || (int) $parts[1] > 9998
-            || ! checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
-            return null;
-        }
-
-        return Carbon::createFromFormat('!Y-m-d', $value);
     }
 }

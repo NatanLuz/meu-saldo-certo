@@ -43,7 +43,7 @@
 
                     <div>
                         <label for="date" class="block text-sm font-medium text-gray-700 dark:text-slate-300">Data</label>
-                        <input id="date" name="date" type="date" value="{{ old('date', optional($transaction->date)->toDateString() ?? now()->toDateString()) }}" @class([
+                        <input id="date" name="date" type="date" value="{{ old('date', optional($transaction->date)->toDateString() ?? $today) }}" @class([
                             'mt-1 block w-full rounded-md border bg-white px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 text-gray-900 dark:bg-slate-950 dark:text-slate-100',
                             'border-gray-300 focus:border-green-500 focus:ring-green-100 dark:border-slate-700 dark:focus:border-green-500 dark:focus:ring-green-900/50' => ! $errors->has('date'),
                             'border-red-300 ring-2 ring-red-100 focus:border-red-400 focus:ring-red-100 dark:border-red-800 dark:ring-red-950' => $errors->has('date'),
