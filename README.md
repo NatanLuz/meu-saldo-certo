@@ -108,6 +108,12 @@ The local test configuration defaults to an in-memory SQLite database. The quali
 - Use `/up` for process liveness and `/healthz` for database readiness. The readiness endpoint returns HTTP 503 when the database is unavailable.
 - In staging, verify sign-in, password-reset mail, creating and editing an expense, date filters, and the Viagens/Academia cards. Keep a verified MySQL backup and a rollback plan before changing the public endpoint.
 
+### Disposable staging smoke test
+
+Run `bash tests/staging/run.sh` on Linux or WSL with Docker Compose, Python 3, and OpenSSL. The job also runs in GitHub Actions. It builds the production image, checks HTTPS through a reverse proxy and secure session cookies, completes password recovery using a local Mailpit mailbox, and verifies an account and expense after restoring a MySQL dump to a second test database.
+
+The temporary TLS certificate and SQL dump are deleted with the test containers. No existing database, real email, or external endpoint is used. This does not replace public certificate, SMTP delivery, or backup retention checks on the eventual hosting platform.
+
 ## Screenshots
 
 | Login | Transactions |
