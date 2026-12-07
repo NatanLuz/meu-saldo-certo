@@ -103,6 +103,18 @@ php artisan test
 
 The local suite uses an in-memory SQLite database and does not need a frontend build or a manually generated key. The quality workflow builds the frontend separately and runs the suite against disposable MySQL 8. The test bootstrap rejects existing SQLite files and nonlocal MySQL databases; only explicitly opted-in, disposable MySQL databases ending in `_test` are accepted. The suite covers authentication, profiles, the dashboard, and transactions, including validation and authorization.
 
+### Browser tests
+
+After installing PHP and npm dependencies, run the desktop and mobile Chromium tests on Linux or WSL:
+
+```bash
+npm run build
+npx playwright install chromium
+npm run test:browser
+```
+
+The browser suite uses a temporary SQLite database and serves the application on `127.0.0.1:8123`. It checks registration, sign-in, expense shortcuts, date filters, editing, deletion, and chart rendering in both themes with third-party requests blocked.
+
 ## Pre-deployment checklist
 
 - Use a staging database with MySQL 8 and test a fresh migration and restoring a backup before changing production. Never point tests at production.

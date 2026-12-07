@@ -45,6 +45,11 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Run desktop and mobile browser tests
+        env:
+          PHP_BINARY: php8.3
+          PLAYWRIGHT_CHROME_CHANNEL: chrome
+        run: npm run test:browser
       - name: Run SQLite tests
         run: php8.3 vendor/bin/phpunit
       - name: Run MySQL 8 tests

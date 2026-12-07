@@ -51,3 +51,7 @@ Homestead.yaml
 Desktop/
 setup_user.php
 reset_test_user.php
+
+# Browser test artifacts
+/playwright-report/
+/test-results/
