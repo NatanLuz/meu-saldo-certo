@@ -1,5 +1,3 @@
-import "./bootstrap";
-
 import Alpine from "alpinejs";
 
 window.Alpine = Alpine;
@@ -45,3 +43,22 @@ document.addEventListener("alpine:init", () => {
 });
 
 Alpine.start();
+
+
+const dashboardPeriod = document.querySelector("[data-dashboard-period]");
+
+dashboardPeriod?.addEventListener("change", () => {
+    const isCustom = dashboardPeriod.value === "custom";
+    dashboardPeriod.form.classList.toggle("hidden", !isCustom);
+    dashboardPeriod.form.classList.toggle("grid", isCustom);
+
+    if (!isCustom) {
+        dashboardPeriod.form.requestSubmit();
+    }
+});
+
+const financeCanvas = document.querySelector("[data-finance-chart]");
+
+if (financeCanvas) {
+    import("./finance-chart.js").then(({ mountFinanceChart }) => mountFinanceChart(financeCanvas));
+}

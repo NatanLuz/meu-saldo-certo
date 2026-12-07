@@ -31,6 +31,8 @@ RUN npm ci
 
 COPY resources ./resources
 COPY vite.config.js tailwind.config.js postcss.config.js ./
+# Tailwind also scans the framework’s default pagination views.
+COPY --from=composer /app/vendor/laravel/framework/src/Illuminate/Pagination/resources/views ./vendor/laravel/framework/src/Illuminate/Pagination/resources/views
 
 RUN npm run build
 

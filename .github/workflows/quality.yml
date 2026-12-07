@@ -2,7 +2,7 @@ name: Quality checks
 
 on:
   push:
-    branches: [main, fix/pre-deployment-hardening]
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -45,21 +45,23 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Run desktop and mobile browser tests
+        env:
+          PHP_BINARY: php8.3
+          PLAYWRIGHT_CHROME_CHANNEL: chrome
+        run: npm run test:browser
       - name: Run SQLite tests
-        run: |
-          export APP_KEY="$(php8.3 -r 'echo "base64:".base64_encode(random_bytes(32));')"
-          php8.3 vendor/bin/phpunit
+        run: php8.3 vendor/bin/phpunit
       - name: Run MySQL 8 tests
         env:
+          RUN_MYSQL_TESTS: "1"
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
           DB_PORT: ${{ job.services.mysql.ports[3306] }}
           DB_DATABASE: meu_saldo_certo_test
           DB_USERNAME: laravel_test
           DB_PASSWORD: local-ci-only
-        run: |
-          export APP_KEY="$(php8.3 -r 'echo "base64:".base64_encode(random_bytes(32));')"
-          php8.3 vendor/bin/phpunit
+        run: php8.3 vendor/bin/phpunit
 
   staging:
     name: Docker staging smoke test
