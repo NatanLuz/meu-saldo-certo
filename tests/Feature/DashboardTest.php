@@ -108,7 +108,7 @@ class DashboardTest extends TestCase
                     return false;
                 }
 
-                if (($monthlyData['labels'][0] ?? null) !== 'Jan' || ($monthlyData['labels'][2] ?? null) !== 'Mar') {
+                if (($monthlyData['labels'][0] ?? null) !== '01/'.now()->year || ($monthlyData['labels'][2] ?? null) !== '03/'.now()->year) {
                     return false;
                 }
 

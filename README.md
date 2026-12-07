@@ -6,10 +6,11 @@
 
 - Account registration, login, password recovery, and profile management.
 - Create, edit, and delete income and expense transactions with a date, amount, and category.
-- Browse transactions with period filters and pagination.
+- Browse transactions with preset or custom dates applied before pagination.
 - View your balance, income and expense totals, and a comparison chart on the dashboard.
-- Filter by the last 7 days, last 30 days, current month, or full history; the dashboard also supports a custom date range.
+- Filter by the last 7 or 30 calendar days (including today), current month, full history, or a custom date range. The history chart keeps months from different years separate.
 - User-specific data and authorization that prevents changes to other users' transactions.
+- Monthly travel and fitness expense cards, with shortcuts to record expenses or view matching transactions.
 - Responsive interface with light and dark themes.
 
 ## Technologies
@@ -97,7 +98,22 @@ With development dependencies installed and the PHP SQLite extension enabled, ru
 php artisan test
 ```
 
-The test configuration uses an in-memory SQLite database. The suite covers authentication, profiles, the dashboard, and transactions, including validation and authorization.
+The local test configuration defaults to an in-memory SQLite database. The quality workflow also runs the suite against a disposable MySQL 8 database. The suite covers authentication, profiles, the dashboard, and transactions, including validation and authorization.
+
+## Pre-deployment checklist
+
+- Use a staging database with MySQL 8 and test a fresh migration and restoring a backup before changing production. Never point tests at production.
+- Set `APP_CALENDAR_TIMEZONE` to the IANA timezone used for financial dates (defaults to `America/Sao_Paulo`). This controls the default transaction date and relative day/month filters, without changing stored dates or UTC timestamps. Custom date filters accept an open start or end; an invalid supplied date returns HTTP 422 without showing totals or transactions.
+- Set the production `APP_KEY` in the environment and keep it stable across releases. Use `APP_ENV=production`, `APP_DEBUG=false`, the HTTPS `APP_URL`, and secure session cookies.
+- The Docker entrypoint fails closed if configuration or migrations fail. Coordinate migrations before running multiple app replicas.
+- Use `/up` for process liveness and `/healthz` for database readiness. The readiness endpoint returns HTTP 503 when the database is unavailable.
+- In staging, verify sign-in, password-reset mail, creating and editing an expense, date filters, and the Viagens/Academia cards. Keep a verified MySQL backup and a rollback plan before changing the public endpoint.
+
+### Disposable staging smoke test
+
+Run `bash tests/staging/run.sh` on Linux or WSL with Docker Compose, Python 3, and OpenSSL. The job also runs in GitHub Actions. It builds the production image, checks HTTPS through a reverse proxy and secure session cookies, completes password recovery using a local Mailpit mailbox, and verifies an account and expense after restoring a MySQL dump to a second test database.
+
+The temporary TLS certificate and SQL dump are deleted with the test containers. No existing database, real email, or external endpoint is used. This does not replace public certificate, SMTP delivery, or backup retention checks on the eventual hosting platform.
 
 ## Screenshots
 

@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -13,8 +14,14 @@ Route::get('/', function () {
 });
 
 Route::get('/healthz', function () {
+    try {
+        DB::select('SELECT 1');
+    } catch (PDOException $exception) {
+        return response()->json(['status' => 'unavailable'], 503);
+    }
+
     return response()->json(['status' => 'ok']);
-});
+})->withoutMiddleware('web');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');

@@ -2,21 +2,26 @@
 
 namespace App\Models;
 
-use Carbon\Carbon;
-use InvalidArgumentException;
+use App\Support\TransactionPeriod;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use InvalidArgumentException;
 
 class Transaction extends Model
 {
     public const TYPE_INCOME = 'income';
+
     public const TYPE_EXPENSE = 'expense';
 
     public const PERIOD_7_DAYS = '7days';
+
     public const PERIOD_30_DAYS = '30days';
+
     public const PERIOD_THIS_MONTH = 'this_month';
+
     public const PERIOD_ALL = 'all';
+
     public const PERIOD_CUSTOM = 'custom';
 
     protected $fillable = [
@@ -70,26 +75,9 @@ class Transaction extends Model
             : self::PERIOD_ALL;
     }
 
-    public static function periodStartDate(string $period): ?Carbon
-    {
-        return match ($period) {
-            self::PERIOD_7_DAYS => now()->subDays(7),
-            self::PERIOD_30_DAYS => now()->subDays(30),
-            self::PERIOD_THIS_MONTH => now()->startOfMonth(),
-            default => null,
-        };
-    }
-
     public function scopeForPeriod(Builder $query, string $period): Builder
     {
-        // O escopo encapsula a regra de janela temporal para a listagem,
-        // evitando repetir datas relativas em controller e relatorios.
-        return match ($period) {
-            self::PERIOD_7_DAYS => $query->where('date', '>=', self::periodStartDate(self::PERIOD_7_DAYS)),
-            self::PERIOD_30_DAYS => $query->where('date', '>=', self::periodStartDate(self::PERIOD_30_DAYS)),
-            self::PERIOD_THIS_MONTH => $query->where('date', '>=', self::periodStartDate(self::PERIOD_THIS_MONTH)),
-            default => $query,
-        };
+        return TransactionPeriod::preset($period)->apply($query);
     }
 
     public function user(): BelongsTo
