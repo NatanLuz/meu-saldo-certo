@@ -29,7 +29,7 @@ class StoreTransactionRequest extends FormRequest
     }
 
     /**
-        * Retorna as regras de validacao aplicadas a requisicao.
+     * Retorna as regras de validacao aplicadas a requisicao.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -37,8 +37,8 @@ class StoreTransactionRequest extends FormRequest
     {
         return [
             'type' => ['required', Rule::in([Transaction::TYPE_INCOME, Transaction::TYPE_EXPENSE])],
-            'amount' => ['required', 'numeric', 'gt:0'],
-            'date' => ['required', 'date'],
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999999999.99'],
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:9998-12-31'],
             'category_name' => ['required', 'string', 'max:80'],
         ];
     }

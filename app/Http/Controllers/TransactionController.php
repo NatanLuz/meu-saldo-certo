@@ -6,8 +6,10 @@ use App\Enums\ExpenseFocus;
 use App\Http\Requests\StoreTransactionRequest;
 use App\Models\Category;
 use App\Models\Transaction;
-use Illuminate\Http\Request;
+use App\Support\TransactionPeriod;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TransactionController extends Controller
@@ -19,10 +21,10 @@ class TransactionController extends Controller
         $user = $request->user();
         // O periodo e normalizado no model para impedir filtros invalidos na URL
         // e manter o mesmo comportamento independentemente do estado do frontend.
-        $period = Transaction::normalizePeriod($request->string('period')->toString());
+        $period = TransactionPeriod::fromRequest($request);
         $focus = ExpenseFocus::fromQuery($request->query('focus'));
         $expensePreset = ExpenseFocus::fromQuery($request->query('new_expense'));
-        $baseQuery = $user->transactions()->forPeriod($period)->getQuery();
+        $baseQuery = $period->apply($user->transactions()->getQuery());
 
         if ($focus) {
             $focus->filter($baseQuery);
@@ -30,7 +32,8 @@ class TransactionController extends Controller
 
         $transactions = (clone $baseQuery)
             ->with('category')
-            ->latest()
+            ->latest('date')
+            ->latest('id')
             ->paginate(10)
             ->withQueryString();
 
@@ -38,7 +41,9 @@ class TransactionController extends Controller
             'transactions' => $transactions,
             'expenseFocus' => $focus,
             'expensePreset' => $expensePreset,
-            'selectedPeriod' => $period,
+            'selectedPeriod' => $period->key,
+            'customStartDate' => $period->key === Transaction::PERIOD_CUSTOM ? $period->start?->toDateString() : null,
+            'customEndDate' => $period->key === Transaction::PERIOD_CUSTOM ? $period->end?->toDateString() : null,
             'periodOptions' => Transaction::periodOptions(),
         ]);
     }
@@ -50,20 +55,20 @@ class TransactionController extends Controller
         $data = $request->validated();
         $user = $request->user();
 
-        // A categoria e criada por transacao para preservar historico por usuario
-        // e permitir nomes repetidos entre contas diferentes sem acoplamento global.
-        $category = Category::query()->create([
-            'user_id' => $user->id,
-            'name' => $data['category_name'],
-            'type' => $data['type'],
-        ]);
+        DB::transaction(function () use ($data, $user): void {
+            $category = Category::query()->create([
+                'user_id' => $user->id,
+                'name' => $data['category_name'],
+                'type' => $data['type'],
+            ]);
 
-        $user->transactions()->create([
-            'type' => $data['type'],
-            'amount' => $data['amount'],
-            'date' => $data['date'],
-            'category_id' => $category->id,
-        ]);
+            $user->transactions()->create([
+                'type' => $data['type'],
+                'amount' => $data['amount'],
+                'date' => $data['date'],
+                'category_id' => $category->id,
+            ]);
+        });
 
         return redirect()
             ->route('transactions.index')
@@ -84,20 +89,20 @@ class TransactionController extends Controller
         $this->authorize('update', $transaction);
 
         $data = $request->validated();
-        // Mantemos a mesma estrategia de criacao de categoria para evitar
-        // depender de estados anteriores e simplificar a atualizacao do lancamento.
-        $category = Category::query()->create([
-            'user_id' => $request->user()->id,
-            'name' => $data['category_name'],
-            'type' => $data['type'],
-        ]);
+        DB::transaction(function () use ($data, $request, $transaction): void {
+            $category = Category::query()->create([
+                'user_id' => $request->user()->id,
+                'name' => $data['category_name'],
+                'type' => $data['type'],
+            ]);
 
-        $transaction->update([
-            'type' => $data['type'],
-            'amount' => $data['amount'],
-            'date' => $data['date'],
-            'category_id' => $category->id,
-        ]);
+            $transaction->update([
+                'type' => $data['type'],
+                'amount' => $data['amount'],
+                'date' => $data['date'],
+                'category_id' => $category->id,
+            ]);
+        });
 
         return redirect()
             ->route('transactions.index')

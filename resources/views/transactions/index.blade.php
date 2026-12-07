@@ -17,7 +17,7 @@
                                 <label for="period" class="block text-xs uppercase tracking-wide text-gray-500 dark:text-slate-400">Período</label>
                                 <select id="period" name="period" class="mt-2 h-10 w-full rounded-xl border border-gray-300 bg-white text-sm text-gray-900 shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-green-500 dark:focus:ring-green-900/50" onchange="window.toggleCustomPeriodFields(this.value)">
                                     @foreach ($periodOptions as $periodValue => $periodLabel)
-                                        <option value="{{ $periodValue }}" @selected(request('period') !== 'custom' && $selectedPeriod === $periodValue)>{{ $periodLabel }}</option>
+                                        <option value="{{ $periodValue }}" @selected($selectedPeriod === $periodValue)>{{ $periodLabel }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -30,15 +30,15 @@
                         </div>
                     </div>
 
-                    <div id="custom-period-fields" class="{{ request('period') === 'custom' ? 'grid' : 'hidden' }} grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div id="custom-period-fields" class="{{ $selectedPeriod === 'custom' ? 'grid' : 'hidden' }} grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <label for="start_date" class="block text-xs uppercase tracking-wide text-gray-500 dark:text-slate-400">Data Inicial</label>
-                            <input id="start_date" name="start_date" type="date" value="{{ request('start_date') }}" class="mt-2 h-10 w-full rounded-xl border border-gray-300 bg-white text-sm text-gray-900 shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-green-500 dark:focus:ring-green-900/50">
+                            <input id="start_date" name="start_date" type="date" value="{{ $customStartDate }}" class="mt-2 h-10 w-full rounded-xl border border-gray-300 bg-white text-sm text-gray-900 shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-green-500 dark:focus:ring-green-900/50">
                         </div>
 
                         <div>
                             <label for="end_date" class="block text-xs uppercase tracking-wide text-gray-500 dark:text-slate-400">Data Final</label>
-                            <input id="end_date" name="end_date" type="date" value="{{ request('end_date') }}" class="mt-2 h-10 w-full rounded-xl border border-gray-300 bg-white text-sm text-gray-900 shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-green-500 dark:focus:ring-green-900/50">
+                            <input id="end_date" name="end_date" type="date" value="{{ $customEndDate }}" class="mt-2 h-10 w-full rounded-xl border border-gray-300 bg-white text-sm text-gray-900 shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-green-500 dark:focus:ring-green-900/50">
                         </div>
                     </div>
                 </form>
@@ -129,7 +129,7 @@
             <div class="overflow-hidden rounded-xl border border-gray-200/90 bg-white p-4 shadow-[0_12px_28px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900 sm:p-6">
                 <h3 class="mb-4 text-lg font-semibold text-gray-800 dark:text-slate-100">{{ $expenseFocus ? 'Despesas: '.$expenseFocus->label() : 'Suas Transações' }}</h3>
                 @if ($expenseFocus)
-                    <a href="{{ route('transactions.index', ['period' => $selectedPeriod]) }}" class="mb-4 inline-block text-sm font-semibold text-emerald-700 underline dark:text-emerald-300">Limpar filtro de categoria</a>
+                    <a href="{{ route('transactions.index', array_filter(['period' => $selectedPeriod, 'start_date' => $customStartDate, 'end_date' => $customEndDate])) }}" class="mb-4 inline-block text-sm font-semibold text-emerald-700 underline dark:text-emerald-300">Limpar filtro de categoria</a>
                 @endif
 
                 <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-slate-700">
@@ -145,7 +145,7 @@
                         </thead>
                         <tbody id="transactions-table-body" class="divide-y divide-gray-200 bg-white dark:divide-slate-800 dark:bg-slate-900">
                             @forelse ($transactions as $transaction)
-                                <tr data-transaction-date="{{ optional($transaction->date)->format('Y-m-d') ?? $transaction->created_at->format('Y-m-d') }}" class="transition-colors odd:bg-white even:bg-gray-50 hover:bg-gray-100 dark:odd:bg-slate-900 dark:even:bg-slate-900/60 dark:hover:bg-slate-800">
+                                <tr class="transition-colors odd:bg-white even:bg-gray-50 hover:bg-gray-100 dark:odd:bg-slate-900 dark:even:bg-slate-900/60 dark:hover:bg-slate-800">
                                     <td class="whitespace-nowrap px-3 py-3 text-sm text-gray-700 dark:text-slate-300 sm:px-4">{{ optional($transaction->date)->format('d/m/Y') ?? $transaction->created_at->format('d/m/Y') }}</td>
                                     <td class="px-3 py-3 text-sm sm:px-4">
                                         <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $transaction->type === 'income' ? 'bg-green-100 text-green-700 dark:bg-green-950/70 dark:text-green-300' : 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300' }}">
@@ -174,7 +174,7 @@
                                 </tr>
                             @empty
                                 <tr id="transactions-empty-row">
-                                    <td colspan="5" class="px-4 py-8 text-center text-sm text-gray-500 dark:text-slate-400">Nenhuma transação cadastrada ainda.</td>
+                                    <td colspan="5" class="px-4 py-8 text-center text-sm text-gray-500 dark:text-slate-400">{{ $selectedPeriod === 'all' && ! $expenseFocus ? 'Nenhuma transação cadastrada ainda.' : 'Nenhuma transação encontrada para os filtros selecionados.' }}</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -205,48 +205,5 @@
             document.getElementById('period-filter-form')?.submit();
         };
 
-        (() => {
-            const params = new URLSearchParams(window.location.search);
-
-            if (params.get('period') !== 'custom') {
-                return;
-            }
-
-            const startInput = document.getElementById('start_date');
-            const endInput = document.getElementById('end_date');
-            const rows = document.querySelectorAll('[data-transaction-date]');
-            const emptyRow = document.getElementById('transactions-empty-row');
-
-            const startDate = startInput?.value || params.get('start_date') || '';
-            const endDate = endInput?.value || params.get('end_date') || '';
-
-            const startTime = startDate ? new Date(`${startDate}T00:00:00`).getTime() : null;
-            const endTime = endDate ? new Date(`${endDate}T23:59:59`).getTime() : null;
-
-            let visibleCount = 0;
-
-            rows.forEach((row) => {
-                const rowTime = new Date(`${row.dataset.transactionDate}T00:00:00`).getTime();
-                const matchesStart = startTime === null || rowTime >= startTime;
-                const matchesEnd = endTime === null || rowTime <= endTime;
-                const isVisible = matchesStart && matchesEnd;
-
-                row.classList.toggle('hidden', ! isVisible);
-
-                if (isVisible) {
-                    visibleCount += 1;
-                }
-            });
-
-            if (emptyRow) {
-                emptyRow.classList.toggle('hidden', visibleCount > 0);
-                const cell = emptyRow.querySelector('td');
-
-                if (cell && visibleCount === 0) {
-                    cell.textContent = 'Nenhuma transação encontrada para o período personalizado.';
-                }
-            }
-        })();
     </script>
-
 </x-app-layout>

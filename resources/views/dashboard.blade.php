@@ -86,12 +86,16 @@
                 <div class="flex items-start justify-between gap-4">
                     <div>
                         <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100">Receitas e Despesas</h3>
-                        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Resumo financeiro do período.</p>
+                        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Resumo financeiro do período. Intervalos longos são agrupados por mês e ano.</p>
                     </div>
                 </div>
-                <div class="mt-6 h-[240px] w-full sm:h-[280px] lg:h-[320px]">
-                    <canvas id="financeChart" class="w-full h-full"></canvas>
-                </div>
+                @if ($monthlyData['labels'])
+                    <div class="mt-6 h-[240px] w-full sm:h-[280px] lg:h-[320px]">
+                        <canvas id="financeChart" class="w-full h-full" role="img" aria-label="Gráfico de receitas e despesas"></canvas>
+                    </div>
+                @else
+                    <p class="mt-6 text-sm text-slate-600 dark:text-slate-400">Sem lançamentos para este período.</p>
+                @endif
             </div>
         </div>
     </div>
@@ -242,11 +246,13 @@
             });
         };
 
-        let financeChart = buildChart();
+        if (ctx && typeof Chart !== 'undefined') {
+            let financeChart = buildChart();
 
-        window.addEventListener('theme-changed', () => {
-            financeChart.destroy();
-            financeChart = buildChart();
-        });
+            window.addEventListener('theme-changed', () => {
+                financeChart.destroy();
+                financeChart = buildChart();
+            });
+        }
     </script>
 </x-app-layout>

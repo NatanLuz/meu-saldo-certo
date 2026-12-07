@@ -1,0 +1,62 @@
+name: Quality checks
+
+on:
+  push:
+    branches: [main, fix/pre-deployment-hardening]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+          MYSQL_DATABASE: meu_saldo_certo_test
+          MYSQL_USER: laravel_test
+          MYSQL_PASSWORD: local-ci-only
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install PHP 8.3 and dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php8.3-cli php8.3-curl php8.3-mbstring php8.3-mysql php8.3-sqlite3 php8.3-xml php8.3-zip
+          php8.3 "$(command -v composer)" install --prefer-dist --no-interaction --no-progress
+      - name: Build frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Run SQLite tests
+        run: |
+          export APP_KEY="$(php8.3 -r 'echo "base64:".base64_encode(random_bytes(32));')"
+          php8.3 vendor/bin/phpunit
+      - name: Run MySQL 8 tests
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: ${{ job.services.mysql.ports[3306] }}
+          DB_DATABASE: meu_saldo_certo_test
+          DB_USERNAME: laravel_test
+          DB_PASSWORD: local-ci-only
+        run: |
+          export APP_KEY="$(php8.3 -r 'echo "base64:".base64_encode(random_bytes(32));')"
+          php8.3 vendor/bin/phpunit

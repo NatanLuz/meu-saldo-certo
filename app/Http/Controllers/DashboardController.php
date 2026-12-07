@@ -4,218 +4,85 @@ namespace App\Http\Controllers;
 
 use App\Enums\ExpenseFocus;
 use App\Models\Transaction;
-use Carbon\Carbon;
+use App\Support\TransactionPeriod;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
     public function __invoke(Request $request): View
     {
-        $period = Transaction::normalizePeriod($request->string('period')->toString());
-        $baseQuery = $request->user()->transactions();
-
-        $customStartDate = null;
-        $customEndDate = null;
-
-        if ($period === Transaction::PERIOD_CUSTOM) {
-            $customStartDate = $this->parseDate($request->string('start_date')->toString());
-            $customEndDate = $this->parseDate($request->string('end_date')->toString());
-
-            if ($customStartDate && $customEndDate && $customStartDate->greaterThan($customEndDate)) {
-                [$customStartDate, $customEndDate] = [$customEndDate, $customStartDate];
-            }
-
-            if ($customStartDate) {
-                $baseQuery->whereDate('date', '>=', $customStartDate->toDateString());
-            }
-
-            if ($customEndDate) {
-                $baseQuery->whereDate('date', '<=', $customEndDate->toDateString());
-            }
-        } else {
-            $baseQuery->forPeriod($period);
-        }
-
-        // Carrega coleção filtrada e usa a Collection para calcular totais
-        $filteredTransactions = (clone $baseQuery)->get();
-
-        $incomeTotal = $filteredTransactions->where('type', Transaction::TYPE_INCOME)->sum('amount');
-        $expenseTotal = $filteredTransactions->where('type', Transaction::TYPE_EXPENSE)->sum('amount');
-
-        $monthNames = [
-            1 => 'Jan',
-            2 => 'Fev',
-            3 => 'Mar',
-            4 => 'Abr',
-            5 => 'Mai',
-            6 => 'Jun',
-            7 => 'Jul',
-            8 => 'Ago',
-            9 => 'Set',
-            10 => 'Out',
-            11 => 'Nov',
-            12 => 'Dez'
-        ];
-
-        // Agrupamento dinâmico para o gráfico: quando o periodo for temporal
-        // (7 dias, 30 dias, este mes ou personalizado) agrupamos por dia;
-        // para 'all' agrupamos por mes.
-        $startDate = Transaction::periodStartDate($period);
-
-        if ($period === Transaction::PERIOD_CUSTOM && ($customStartDate || $customEndDate)) {
-            $driver = DB::connection()->getDriverName();
-            $dayExpression = $driver === 'sqlite'
-                ? "date(date)"
-                : 'DATE(date)';
-
-            $chartStart = $customStartDate?->copy()->startOfDay();
-            $chartEnd = $customEndDate?->copy()->startOfDay() ?? now()->startOfDay();
-
-            if (! $chartStart) {
-                $firstDate = (clone $baseQuery)->min('date');
-                $chartStart = $firstDate
-                    ? Carbon::parse($firstDate)->startOfDay()
-                    : $chartEnd->copy();
-            }
-
-            $rawRows = (clone $baseQuery)
-                ->selectRaw("{$dayExpression} as day_key, type, SUM(amount) as total")
-                ->whereBetween('date', [$chartStart->toDateString(), $chartEnd->toDateString()])
-                ->groupBy('day_key', 'type')
-                ->orderBy('day_key')
-                ->get();
-
-            $cursor = $chartStart->copy();
-            $days = [];
-            while ($cursor->lessThanOrEqualTo($chartEnd)) {
-                $days[] = $cursor->toDateString();
-                $cursor->addDay();
-            }
-
-            $incomeBy = array_fill_keys($days, 0.0);
-            $expenseBy = array_fill_keys($days, 0.0);
-
-            foreach ($rawRows as $row) {
-                $d = $row->day_key;
-                if ($row->type === Transaction::TYPE_INCOME) {
-                    $incomeBy[$d] = (float) $row->total;
-                    continue;
-                }
-                $expenseBy[$d] = (float) $row->total;
-            }
-
-            $monthlyData = [
-                'labels' => array_values(array_map(fn (string $isoDate): string => (string) Carbon::parse($isoDate)->format('d/M'), $days)),
-                'income' => array_values(array_map(fn (string $isoDate): float => $incomeBy[$isoDate] ?? 0.0, $days)),
-                'expense' => array_values(array_map(fn (string $isoDate): float => $expenseBy[$isoDate] ?? 0.0, $days)),
-            ];
-        } elseif ($startDate === null) {
-            // Agrupar por mês para todo o histórico
-            $driver = DB::connection()->getDriverName();
-            $monthExpression = $driver === 'sqlite'
-                ? "CAST(strftime('%m', date) AS INTEGER)"
-                : 'MONTH(date)';
-
-            $rawRows = (clone $baseQuery)
-                ->selectRaw("{$monthExpression} as group_key, type, SUM(amount) as total")
-                ->groupBy('group_key', 'type')
-                ->orderBy('group_key')
-                ->get();
-
-            $monthNumbers = range(1, 12);
-            $incomeBy = array_fill_keys($monthNumbers, 0.0);
-            $expenseBy = array_fill_keys($monthNumbers, 0.0);
-
-            foreach ($rawRows as $row) {
-                $m = (int) $row->group_key;
-                if ($row->type === Transaction::TYPE_INCOME) {
-                    $incomeBy[$m] = (float) $row->total;
-                    continue;
-                }
-                $expenseBy[$m] = (float) $row->total;
-            }
-
-            $monthlyData = [
-                'labels' => array_values(array_map(fn (int $monthNumber): string => $monthNames[$monthNumber], $monthNumbers)),
-                'income' => array_values(array_map(fn (int $monthNumber): float => $incomeBy[$monthNumber] ?? 0.0, $monthNumbers)),
-                'expense' => array_values(array_map(fn (int $monthNumber): float => $expenseBy[$monthNumber] ?? 0.0, $monthNumbers)),
-            ];
-        } else {
-            $end = $period === Transaction::PERIOD_THIS_MONTH ? now()->endOfMonth() : now()->startOfDay();
-            $driver = DB::connection()->getDriverName();
-            $dayExpression = $driver === 'sqlite'
-                ? "date(date)"
-                : 'DATE(date)';
-
-            $rawRows = (clone $baseQuery)
-                ->selectRaw("{$dayExpression} as day_key, type, SUM(amount) as total")
-                ->where('date', '>=', $startDate->toDateString())
-                ->where('date', '<', $end->copy()->addDay()->toDateString())
-                ->groupBy('day_key', 'type')
-                ->orderBy('day_key')
-                ->get();
-
-            $cursor = $startDate->copy()->startOfDay();
-
-            $days = [];
-            while ($cursor->lessThanOrEqualTo($end)) {
-                $days[] = $cursor->toDateString();
-                $cursor->addDay();
-            }
-
-            $incomeBy = array_fill_keys($days, 0.0);
-            $expenseBy = array_fill_keys($days, 0.0);
-
-            foreach ($rawRows as $row) {
-                $d = $row->day_key;
-                if ($row->type === Transaction::TYPE_INCOME) {
-                    $incomeBy[$d] = (float) $row->total;
-                    continue;
-                }
-                $expenseBy[$d] = (float) $row->total;
-            }
-
-            $monthlyData = [
-                'labels' => array_values(array_map(fn (string $isoDate): string => (string) \Carbon\Carbon::parse($isoDate)->format('d/M'), $days)),
-                'income' => array_values(array_map(fn (string $isoDate): float => $incomeBy[$isoDate] ?? 0.0, $days)),
-                'expense' => array_values(array_map(fn (string $isoDate): float => $expenseBy[$isoDate] ?? 0.0, $days)),
-            ];
-        }
+        $period = TransactionPeriod::fromRequest($request);
+        $transactions = $request->user()->transactions();
+        $baseQuery = $period->apply($transactions->getQuery());
+        $totals = (clone $baseQuery)->toBase()
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN type = ? THEN amount ELSE 0 END), 0) AS income,
+                 COALESCE(SUM(CASE WHEN type = ? THEN amount ELSE 0 END), 0) AS expenses,
+                 COALESCE(SUM(CASE WHEN type = ? THEN amount ELSE -amount END), 0) AS balance',
+                [Transaction::TYPE_INCOME, Transaction::TYPE_EXPENSE, Transaction::TYPE_INCOME],
+            )
+            ->first();
+        $monthlyExpenses = $request->user()->transactions()->getQuery();
+        TransactionPeriod::preset(Transaction::PERIOD_THIS_MONTH)->apply($monthlyExpenses);
 
         return view('dashboard', [
-            'incomeTotal' => $incomeTotal,
-            'expenseTotal' => $expenseTotal,
-            'balance' => $incomeTotal - $expenseTotal,
-            'selectedPeriod' => $period,
+            'incomeTotal' => number_format((float) $totals->income, 2, '.', ''),
+            'expenseTotal' => number_format((float) $totals->expenses, 2, '.', ''),
+            'balance' => round((float) $totals->balance, 2),
+            'selectedPeriod' => $period->key,
             'periodOptions' => Transaction::periodOptions(),
-            'customStartDate' => $customStartDate?->toDateString(),
-            'customEndDate' => $customEndDate?->toDateString(),
-            'monthlyData' => $monthlyData,
-            'expenseFocuses' => array_map(function (ExpenseFocus $focus) use ($request): array {
-                $query = $request->user()->transactions()
-                    ->forPeriod(Transaction::PERIOD_THIS_MONTH)
-                    ->getQuery();
-
-                return [
-                    'focus' => $focus,
-                    'total' => $focus->filter($query)->sum('amount'),
-                ];
-            }, ExpenseFocus::cases()),
+            'customStartDate' => $period->key === Transaction::PERIOD_CUSTOM ? $period->start?->toDateString() : null,
+            'customEndDate' => $period->key === Transaction::PERIOD_CUSTOM ? $period->end?->toDateString() : null,
+            'monthlyData' => $this->series($baseQuery, $period),
+            'expenseFocuses' => array_map(fn (ExpenseFocus $focus): array => [
+                'focus' => $focus,
+                'total' => $focus->filter(clone $monthlyExpenses)->sum('amount'),
+            ], ExpenseFocus::cases()),
         ]);
     }
 
-    private function parseDate(?string $value): ?Carbon
+    private function series(Builder $query, TransactionPeriod $period): array
     {
-        if (! $value) {
-            return null;
+        $byDay = $period->start && $period->end && $period->start->diffInDays($period->end) <= 92;
+        $length = $byDay ? 10 : 7;
+        $rows = (clone $query)->whereNotNull('date')->toBase()
+            ->selectRaw("SUBSTR(date, 1, {$length}) AS period_key, type, SUM(amount) AS total")
+            ->groupBy('period_key', 'type')
+            ->orderBy('period_key')
+            ->get();
+
+        $keys = [];
+        $values = [];
+
+        if ($byDay) {
+            $cursor = $period->start->copy();
+            while ($cursor->lessThanOrEqualTo($period->end)) {
+                $keys[] = $cursor->toDateString();
+                $cursor->addDay();
+            }
+        } elseif ($period->key === Transaction::PERIOD_ALL) {
+            $years = $rows->map(fn ($row) => substr($row->period_key, 0, 4))->unique();
+            foreach ($years as $year) {
+                for ($month = 1; $month <= 12; $month++) {
+                    $keys[] = sprintf('%s-%02d', $year, $month);
+                }
+            }
+        } else {
+            $keys = $rows->pluck('period_key')->unique()->values()->all();
         }
 
-        try {
-            return Carbon::parse($value)->startOfDay();
-        } catch (\Throwable) {
-            return null;
+        foreach ($rows as $row) {
+            $values[$row->period_key][$row->type] = (float) $row->total;
         }
+
+        return [
+            'labels' => array_map(fn (string $key): string => $byDay
+                ? substr($key, 8, 2).'/'.substr($key, 5, 2).'/'.substr($key, 0, 4)
+                : substr($key, 5, 2).'/'.substr($key, 0, 4), $keys),
+            'income' => array_map(fn (string $key): float => $values[$key][Transaction::TYPE_INCOME] ?? 0.0, $keys),
+            'expense' => array_map(fn (string $key): float => $values[$key][Transaction::TYPE_EXPENSE] ?? 0.0, $keys),
+        ];
     }
 }
