@@ -1,4 +1,6 @@
-# Meu Saldo Certo is a personal finance web application for tracking income and expenses, checking your balance, and reviewing financial activity over time.
+# Meu Saldo Certo
+
+A personal finance app for tracking income, expenses, and balances.
 
 ![Meu Saldo Certo dashboard](screenshots/dashboard.png)
 
@@ -15,7 +17,7 @@
 
 ## Technologies
 
-- PHP and Laravel 
+- PHP and Laravel
 - MySQL
 - Blade, Tailwind CSS, Alpine.js, and Vite
 - Chart.js for the financial chart
@@ -24,14 +26,14 @@
 
 ## Getting started with Docker
 
-## Prerequisites
-
 - Git
 - Docker and Docker Compose
 
-Clone the repository and navigate to the project directory. Then create the environment file:
+Clone the repository and create the local environment file:
 
 ```bash
+git clone https://github.com/NatanLuz/meu-saldo-certo.git
+cd meu-saldo-certo
 cp .env.example .env
 ```
 
@@ -44,19 +46,20 @@ APP_URL=http://localhost:8000
 SESSION_SECURE_COOKIE=false
 ```
 
-Generate an application key:
+Build the app image, then generate a key for this new local instance:
 
 ```bash
+docker compose build app
 docker compose run --rm --no-deps --entrypoint php app artisan key:generate --show
 ```
 
-Copy the displayed value, including the `base64:` prefix, into `APP_KEY` in `.env`. Then start the services:
+Copy the displayed value, including the `base64:` prefix, into `APP_KEY` in `.env`. Keep an existing key if you are restarting or updating an existing instance. Then start the services:
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
 
-The application will be available at [http://localhost:8000](http://localhost:8000). Database migrations run when the application container starts, and MySQL data is stored in a Docker volume. Create an account on the registration page to get started.
+The application will be available at [http://localhost:8000](http://localhost:8000). Database migrations run when the application container starts, and MySQL data is stored in a Docker volume. This Compose file is for local development: the web port is bound to loopback and MySQL is not published. Create an account on the registration page to get started.
 
 To stop the services:
 
@@ -66,7 +69,7 @@ docker compose down
 
 ## Local development without Docker
 
-You will need PHP 8.2 or later with the extensions required by Laravel and MySQL, Composer, Node.js, npm, and a MySQL server. Create a database and configure its credentials in `.env`.
+You will need PHP 8.2 or later with Laravel’s extensions (including `pdo_mysql`), Composer 2, Node.js 22.12+ and npm, and a MySQL 8 server. Create a database and configure its credentials in `.env`.
 
 ```bash
 composer install
@@ -76,9 +79,9 @@ cp .env.example .env
 In PowerShell, replace the copy command with `Copy-Item .env.example .env`. Set `APP_ENV=local`, `APP_DEBUG=true`, `APP_URL=http://localhost:8000`, and `SESSION_SECURE_COOKIE=false`. Also update `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` for your MySQL installation (for example, `DB_HOST=127.0.0.1`). Then run:
 
 ```bash
-php artisan key:generate
+php artisan key:generate # New local installations only
 php artisan migrate
-npm install
+npm ci
 npm run dev
 ```
 
@@ -92,13 +95,13 @@ Visit [http://localhost:8000](http://localhost:8000). To build frontend assets f
 
 ## Tests
 
-With development dependencies installed and the PHP SQLite extension enabled, run:
+With Composer development dependencies installed and `pdo_sqlite` enabled, run:
 
 ```bash
 php artisan test
 ```
 
-The local test configuration defaults to an in-memory SQLite database. The quality workflow also runs the suite against a disposable MySQL 8 database. The suite covers authentication, profiles, the dashboard, and transactions, including validation and authorization.
+The local suite uses an in-memory SQLite database and does not need a frontend build or a manually generated key. The quality workflow builds the frontend separately and runs the suite against disposable MySQL 8. The test bootstrap rejects existing SQLite files and nonlocal MySQL databases; only explicitly opted-in, disposable MySQL databases ending in `_test` are accepted. The suite covers authentication, profiles, the dashboard, and transactions, including validation and authorization.
 
 ## Pre-deployment checklist
 
