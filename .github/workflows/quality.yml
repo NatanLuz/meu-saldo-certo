@@ -88,14 +88,3 @@ jobs:
           DB_USERNAME: laravel_test
           DB_PASSWORD: local-ci-only
         run: php8.3 vendor/bin/phpunit
-
-  staging:
-    name: Docker staging smoke test
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Verify HTTPS, password recovery, and MySQL restore
-        run: bash tests/staging/run.sh

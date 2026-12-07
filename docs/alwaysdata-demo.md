@@ -1,6 +1,6 @@
 # alwaysdata Free demo runbook
 
-**Status:** preparation only. This repository does not deploy to alwaysdata. Keep the existing Docker/MySQL 8 workflow. The procedure below is for a future, manually approved demo with a new database and fictitious records.
+**Status:** preparation only. This repository does not deploy to alwaysdata. The app runs directly on PHP; this guide does not require containers or a Node.js runtime on the host. The procedure below is for a future, manually approved demo with a new database and fictitious records.
 
 ## 1. Prepare the release locally
 
