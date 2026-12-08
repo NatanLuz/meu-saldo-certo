@@ -91,6 +91,31 @@ class TransactionExportTest extends TestCase
         $this->assertSame('Lazer; "Cinema"', $rows[2][2]);
     }
 
+    public function test_accented_names_and_cent_values_are_preserved_without_changing_dashboard_totals(): void
+    {
+        $account = User::factory()->create();
+        $this->record($account, 'Salário', '2026-12-01', '0.10', Transaction::TYPE_INCOME);
+        $this->record($account, 'Bônus', '2026-12-02', '0.20', Transaction::TYPE_INCOME);
+        $this->record($account, 'Educação', '2026-12-03', '0.01');
+
+        $this->actingAs($account);
+        $this->assertSame([
+            ['Data', 'Tipo', 'Categoria', 'Valor (BRL)'],
+            ['2026-12-03', 'Despesa', 'Educação', '0,01'],
+            ['2026-12-02', 'Receita', 'Bônus', '0,20'],
+            ['2026-12-01', 'Receita', 'Salário', '0,10'],
+        ], $this->rows($this->get(route('transactions.export'))));
+
+        $this->get(route('dashboard'))->assertOk()
+            ->assertViewHas('incomeTotal', '0.30')
+            ->assertViewHas('expenseTotal', '0.01')
+            ->assertViewHas('balance', 0.29);
+
+        $this->assertDatabaseHas('transactions', ['user_id' => $account->id, 'amount' => '0.10']);
+        $this->assertDatabaseHas('transactions', ['user_id' => $account->id, 'amount' => '0.20']);
+        $this->assertDatabaseHas('transactions', ['user_id' => $account->id, 'amount' => '0.01']);
+    }
+
     public function test_export_includes_later_batches_and_ignores_the_current_page_number(): void
     {
         $account = User::factory()->create();
