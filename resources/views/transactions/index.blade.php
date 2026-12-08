@@ -128,7 +128,15 @@
 
 
             <div class="overflow-hidden rounded-xl border border-gray-200/90 bg-white p-4 shadow-[0_12px_28px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-                <h3 class="mb-4 text-lg font-semibold text-gray-800 dark:text-slate-100">{{ $expenseFocus ? 'Despesas: '.$expenseFocus->label() : 'Suas Transações' }}</h3>
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-slate-100">{{ $expenseFocus ? 'Despesas: '.$expenseFocus->label() : 'Suas Transações' }}</h3>
+                    <a href="{{ route('transactions.export', array_filter([
+                        'period' => $selectedPeriod,
+                        'start_date' => $customStartDate,
+                        'end_date' => $customEndDate,
+                        'focus' => $expenseFocus?->value,
+                    ])) }}" class="inline-flex min-h-10 items-center rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-slate-700 dark:text-emerald-300 dark:hover:bg-slate-800">Exportar CSV</a>
+                </div>
                 @if ($expenseFocus)
                     <a href="{{ route('transactions.index', array_filter(['period' => $selectedPeriod, 'start_date' => $customStartDate, 'end_date' => $customEndDate])) }}" class="mb-4 inline-block text-sm font-semibold text-emerald-700 underline dark:text-emerald-300">Limpar filtro de categoria</a>
                 @endif

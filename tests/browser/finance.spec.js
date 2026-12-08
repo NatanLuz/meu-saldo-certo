@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 const password = "Disposable-browser-test!";
@@ -78,16 +79,16 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     await page.locator("#type").selectOption("income");
     await expect(page.locator("#category_name")).toHaveAttribute("list", "category-options-income");
     await page.locator("#category_name").fill("Salário");
-    await page.locator("#amount").fill("500.00");
+    await page.locator("#amount").fill("500.20");
     await page.getByRole("button", { name: "Nova Transação" }).click();
-    await expect(page.getByRole("row", { name: /Salário/ })).toContainText("500,00");
+    await expect(page.getByRole("row", { name: /Salário/ })).toContainText("500,20");
 
     await page.goto("/dashboard");
     const travel = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Viagens" }) });
     await expect(travel).toContainText("123,45");
     const fitness = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Academia" }) });
     await expect(fitness).toContainText("50,00");
-    await expect(page.getByText(/326,55/)).toBeVisible();
+    await expect(page.getByText(/326,75/)).toBeVisible();
     const chart = page.getByRole("img", { name: "Gráfico de receitas e despesas" });
     await expect(chart).toBeVisible();
     await expectChartPixels(chart, [220, 38, 38]);
@@ -116,6 +117,27 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     await page.locator("#amount").fill("140.10");
     await page.getByRole("button", { name: "Salvar" }).click();
     await expect(page.getByRole("row", { name: /Viagens/ })).toContainText("140,10");
+
+    await page.goto(`/transactions?focus=viagens&period=custom&start_date=${day}&end_date=${day}`);
+    const downloadReady = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Exportar CSV" }).click();
+    const download = await downloadReady;
+    expect(download.suggestedFilename()).toBe("meu-saldo-certo-lancamentos.csv");
+    const csv = await readFile(await download.path(), "utf8");
+    expect(csv).toContain(`${day};Despesa;Viagens;140,10`);
+    expect(csv).not.toContain("Academia");
+    expect(csv).not.toContain("Salário");
+
+    await page.goto(`/transactions?period=custom&start_date=${day}&end_date=${day}`);
+    const statementReady = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Exportar CSV" }).click();
+    const statement = await readFile(await (await statementReady).path());
+    expect([...statement.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const lines = statement.subarray(3).toString("utf8").split("\r\n");
+    expect(lines[0]).toBe('Data;Tipo;Categoria;"Valor (BRL)"');
+    expect(lines).toContain(`${day};Receita;Salário;500,20`);
+    expect(lines).toContain(`${day};Despesa;Academia;50,00`);
+    expect(lines).toContain(`${day};Despesa;Viagens;140,10`);
 
     const invalid = await page.goto("/transactions?period=custom&start_date=2026-02-29");
     expect(invalid.status()).toBe(422);

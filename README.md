@@ -95,6 +95,10 @@ For a future standalone PHP/MariaDB demo, see the [alwaysdata Free runbook](docs
 - Use `/up` for process liveness and `/healthz` for database readiness. The readiness endpoint returns HTTP 503 when the database is unavailable.
 - In staging, verify sign-in, password-reset mail, creating and editing an expense, date filters, and the Viagens/Academia cards. Keep a verified MySQL backup and a rollback plan before changing the public endpoint.
 
+## CSV export
+
+On the transactions page, apply the desired period and select **Exportar CSV**. The file includes all matching entries from the signed-in account, across all pages, and keeps the active travel or fitness filter. It uses UTF-8, semicolon separators, ISO dates and a decimal comma for amounts in BRL. If the filters match no entries, the file contains only its headers.
+
 ## Screenshots
 
 | Login | Transactions |

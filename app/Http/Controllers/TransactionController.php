@@ -8,6 +8,7 @@ use App\Http\Requests\TransactionPeriodRequest;
 use App\Models\Transaction;
 use App\Support\FinancialCalendar;
 use App\Support\TransactionCategories;
+use App\Support\TransactionHistory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,16 +27,8 @@ class TransactionController extends Controller
         $period = $request->period($today);
         $focus = ExpenseFocus::fromQuery($request->query('focus'));
         $expensePreset = ExpenseFocus::fromQuery($request->query('new_expense'));
-        $baseQuery = $period->apply($user->transactions()->getQuery());
-
-        if ($focus) {
-            $focus->filter($baseQuery);
-        }
-
-        $transactions = (clone $baseQuery)
+        $transactions = TransactionHistory::query($user, $period, $focus)
             ->with('category')
-            ->latest('date')
-            ->latest('id')
             ->paginate(10)
             ->withQueryString();
 
