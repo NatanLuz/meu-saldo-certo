@@ -14,7 +14,14 @@ class AuthenticationTest extends TestCase
     {
         $response = $this->get('/login');
 
-        $response->assertStatus(200);
+        $response->assertOk()
+            ->assertSeeText('Entenda pra onde vai teu dinheiro')
+            ->assertSeeText('Painel financeiro')
+            ->assertSeeText('Filtros por período')
+            ->assertSeeText('Viagens e academia')
+            ->assertSeeText('Acessar minha conta')
+            ->assertSee(route('register'))
+            ->assertSee(route('password.request'));
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void

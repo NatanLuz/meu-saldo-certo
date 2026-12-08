@@ -34,7 +34,18 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     });
 
     const email = `qa-${info.project.name}-${Date.now()}@example.test`;
-    await page.goto("/register");
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("heading", { name: "Entenda pra onde vai teu dinheiro" })).toBeVisible();
+    await expect(page.locator("#password")).toHaveAttribute("type", "password");
+    await expect(page.getByRole("button", { name: "Acessar minha conta" })).toBeVisible();
+    await expect(page.getByText("Viagens e academia", { exact: true }).filter({ visible: true })).toHaveCount(1);
+    await expectNoPageOverflow(page);
+    await page.getByRole("link", { name: "Esqueceu sua senha?" }).click();
+    await expect(page).toHaveURL(/\/forgot-password$/);
+    await page.goBack();
+    await page.getByRole("link", { name: "Criar conta" }).click();
+    await expect(page).toHaveURL(/\/register$/);
     await page.locator("#name").fill("Conta de teste");
     await page.locator("#email").fill(email);
     await page.locator("#password").fill(password);
@@ -53,7 +64,7 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     await expect(page).toHaveURL(/\/login$/);
     await page.locator("#email").fill(email);
     await page.locator("#password").fill(password);
-    await page.locator('button[type="submit"]').click();
+    await page.getByRole("button", { name: "Acessar minha conta" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
 
     await page.getByRole("link", { name: "Registrar despesa de Viagens" }).click();
