@@ -71,7 +71,12 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     await page.getByRole("button", { name: "Nova Transação" }).click();
     await expect(page.getByRole("row", { name: /Academia/ })).toContainText("50,00");
 
+    await expect(page.locator("#category_name")).toHaveAttribute("list", "category-options-income");
+    await expect(page.locator('#category-options-expense option[value="Academia"]')).toHaveCount(1);
+    await page.locator("#type").selectOption("expense");
+    await expect(page.locator("#category_name")).toHaveAttribute("list", "category-options-expense");
     await page.locator("#type").selectOption("income");
+    await expect(page.locator("#category_name")).toHaveAttribute("list", "category-options-income");
     await page.locator("#category_name").fill("Salário");
     await page.locator("#amount").fill("500.00");
     await page.getByRole("button", { name: "Nova Transação" }).click();
@@ -106,6 +111,8 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     await expect(page).toHaveURL(/focus=viagens/);
     await expectNoPageOverflow(page);
     await page.getByRole("link", { name: "Editar" }).click();
+    await expect(page.locator("#category_name")).toHaveAttribute("list", "category-options-expense");
+    await expect(page.locator('#category-options-expense option[value="Viagens"]')).toHaveCount(1);
     await page.locator("#amount").fill("140.10");
     await page.getByRole("button", { name: "Salvar" }).click();
     await expect(page.getByRole("row", { name: /Viagens/ })).toContainText("140,10");

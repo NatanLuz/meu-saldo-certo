@@ -145,7 +145,7 @@ class TransactionTest extends TestCase
         ]);
     }
 
-    public function test_user_can_create_duplicate_categories_with_same_name_and_type(): void
+    public function test_user_reuses_category_with_same_name_and_type(): void
     {
         $user = User::factory()->create();
 
@@ -164,7 +164,7 @@ class TransactionTest extends TestCase
         ])->assertRedirect(route('transactions.index'));
 
         $this->assertSame(
-            2,
+            1,
             Category::query()
                 ->where('user_id', $user->id)
                 ->where('type', Transaction::TYPE_EXPENSE)

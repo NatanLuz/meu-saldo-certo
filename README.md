@@ -8,6 +8,7 @@ A personal finance app for tracking income, expenses, and balances.
 
 - Account registration, login, password recovery, and profile management.
 - Create, edit, and delete income and expense transactions with a date, amount, and category.
+- Suggest existing categories for each transaction type while allowing new names. Reuse an exact name within the account and type, without rewriting previous transactions.
 - Browse transactions with preset or custom dates applied before pagination.
 - View your balance, income and expense totals, and a comparison chart on the dashboard.
 - Filter by the last 7 or 30 calendar days (including today), current month, full history, or a custom date range. The history chart keeps months from different years separate.
