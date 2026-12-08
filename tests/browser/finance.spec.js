@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 const password = "Disposable-browser-test!";
@@ -109,6 +110,16 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     await page.locator("#amount").fill("140.10");
     await page.getByRole("button", { name: "Salvar" }).click();
     await expect(page.getByRole("row", { name: /Viagens/ })).toContainText("140,10");
+
+    await page.goto(`/transactions?focus=viagens&period=custom&start_date=${day}&end_date=${day}`);
+    const downloadReady = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Exportar CSV" }).click();
+    const download = await downloadReady;
+    expect(download.suggestedFilename()).toBe("meu-saldo-certo-lancamentos.csv");
+    const csv = await readFile(await download.path(), "utf8");
+    expect(csv).toContain(`${day};Despesa;Viagens;140,10`);
+    expect(csv).not.toContain("Academia");
+    expect(csv).not.toContain("Salário");
 
     const invalid = await page.goto("/transactions?period=custom&start_date=2026-02-29");
     expect(invalid.status()).toBe(422);

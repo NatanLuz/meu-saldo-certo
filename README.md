@@ -130,6 +130,10 @@ Run `bash tests/staging/run.sh` on Linux or WSL with Docker Compose, Python 3, a
 
 The temporary TLS certificate and SQL dump are deleted with the test containers. No existing database, real email, or external endpoint is used. This does not replace public certificate, SMTP delivery, or backup retention checks on the eventual hosting platform.
 
+## CSV export
+
+On the transactions page, apply the desired period and select **Exportar CSV**. The file includes all matching entries from the signed-in account, across all pages, and keeps the active travel or fitness filter. It uses UTF-8, semicolon separators, ISO dates and a decimal comma for amounts in BRL. If the filters match no entries, the file contains only its headers.
+
 ## Screenshots
 
 | Login | Transactions |
