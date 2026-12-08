@@ -5,15 +5,18 @@ namespace App\Http\Controllers;
 use App\Enums\ExpenseFocus;
 use App\Http\Requests\StoreTransactionRequest;
 use App\Http\Requests\TransactionPeriodRequest;
-use App\Models\Category;
 use App\Models\Transaction;
 use App\Support\FinancialCalendar;
+use App\Support\TransactionCategories;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TransactionController extends Controller
 {
+    public function __construct(private readonly TransactionCategories $categories) {}
+
     public function index(TransactionPeriodRequest $request): View
     {
         $this->authorize('viewAny', Transaction::class);
@@ -38,6 +41,7 @@ class TransactionController extends Controller
 
         return view('transactions.index', [
             'transactions' => $transactions,
+            'categorySuggestions' => $this->categories->suggestions($user),
             'today' => $today->toDateString(),
             'expenseFocus' => $focus,
             'expensePreset' => $expensePreset,
@@ -56,11 +60,7 @@ class TransactionController extends Controller
         $user = $request->user();
 
         DB::transaction(function () use ($data, $user): void {
-            $category = Category::query()->create([
-                'user_id' => $user->id,
-                'name' => $data['category_name'],
-                'type' => $data['type'],
-            ]);
+            $category = $this->categories->reuseOrCreate($user, $data['type'], $data['category_name']);
 
             $user->transactions()->create([
                 'type' => $data['type'],
@@ -75,12 +75,13 @@ class TransactionController extends Controller
             ->with('status', 'Transação criada com sucesso.');
     }
 
-    public function edit(Transaction $transaction): View
+    public function edit(Request $request, Transaction $transaction): View
     {
         $this->authorize('update', $transaction);
 
         return view('transactions.edit', [
             'transaction' => $transaction,
+            'categorySuggestions' => $this->categories->suggestions($request->user()),
             'today' => FinancialCalendar::today()->toDateString(),
         ]);
     }
@@ -91,11 +92,12 @@ class TransactionController extends Controller
 
         $data = $request->validated();
         DB::transaction(function () use ($data, $request, $transaction): void {
-            $category = Category::query()->create([
-                'user_id' => $request->user()->id,
-                'name' => $data['category_name'],
-                'type' => $data['type'],
-            ]);
+            $category = $this->categories->reuseOrCreate(
+                $request->user(),
+                $data['type'],
+                $data['category_name'],
+                $transaction->category_id,
+            );
 
             $transaction->update([
                 'type' => $data['type'],

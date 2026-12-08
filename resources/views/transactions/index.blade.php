@@ -63,7 +63,7 @@
             <div class="overflow-hidden rounded-xl border border-gray-200/90 bg-white p-4 shadow-[0_12px_28px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900 sm:p-6">
                 <h3 id="nova-transacao" class="mb-5 text-lg font-semibold text-gray-800 dark:text-slate-100">{{ $expensePreset ? 'Registrar despesa: '.$expensePreset->label() : 'Nova Transação' }}</h3>
 
-                <form method="POST" action="{{ route('transactions.store') }}" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5 xl:items-end xl:gap-6">
+                <form method="POST" data-category-form action="{{ route('transactions.store') }}" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5 xl:items-end xl:gap-6">
                     @csrf
 
                     <div class="w-full">
@@ -107,11 +107,12 @@
 
                     <div class="w-full">
                         <label for="category_name" class="block text-sm font-medium text-gray-700 dark:text-slate-300">Categoria</label>
-                        <input id="category_name" name="category_name" type="text" maxlength="80" value="{{ old('category_name', $expensePreset?->label()) }}" placeholder="Ex: Academia, Lazer, Streaming" @class([
+                        <input id="category_name" name="category_name" type="text" list="category-options-{{ old('type', $expensePreset ? 'expense' : 'income') === 'expense' ? 'expense' : 'income' }}" maxlength="80" value="{{ old('category_name', $expensePreset?->label()) }}" placeholder="Ex: Academia, Lazer, Streaming" @class([
                             'mt-2 h-10 block w-full rounded-xl border bg-white px-3 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2 placeholder:text-gray-400 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500',
                             'border-gray-300 focus:border-green-500 focus:ring-green-100 dark:border-slate-700 dark:focus:border-green-500 dark:focus:ring-green-900/50' => ! $errors->has('category_name'),
                             'border-red-300 ring-2 ring-red-100 focus:border-red-400 focus:ring-red-100 dark:border-red-800 dark:ring-red-950 dark:focus:border-red-600 dark:focus:ring-red-950' => $errors->has('category_name'),
                         ]) required aria-invalid="@error('category_name') true @else false @enderror" aria-describedby="category-name-error">
+                        <x-category-options :suggestions="$categorySuggestions" />
                         @error('category_name')
                             <p id="category-name-error" class="mt-1 text-sm font-medium text-red-700 dark:text-red-400">{{ $message }}</p>
                         @enderror
