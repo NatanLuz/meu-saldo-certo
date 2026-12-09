@@ -15,6 +15,8 @@ A personal finance app for tracking income, expenses, and balances.
 - Monthly travel and fitness expense cards, with shortcuts to record expenses or view matching transactions.
 - Responsive interface with light and dark themes.
 
+Open **Comparativo mensal** on the dashboard and select **Abrir relatório para imprimir**. The report uses equivalent days in both months; use the browser’s **Save as PDF** option to keep a copy.
+
 ## Technologies
 
 - PHP and Laravel

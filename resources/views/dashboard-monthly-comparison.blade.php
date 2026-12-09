@@ -19,6 +19,10 @@
     </div>
 
     @if ($monthlyComparison)
+        <a href="{{ route('reports.monthly', $comparisonFilters) }}"
+            class="mt-4 inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-slate-600 dark:text-emerald-300 dark:hover:bg-slate-800">
+            Abrir relatório para imprimir
+        </a>
         <p class="mt-4 text-sm font-medium text-slate-700 dark:text-slate-200">
             @if ($monthlyComparison['days'] === 1)
                 Dia 1 de cada mês.

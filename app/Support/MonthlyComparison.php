@@ -77,6 +77,9 @@ final class MonthlyComparison
         }
         usort($increases, fn (array $a, array $b): int => $b['delta'] <=> $a['delta'] ?: strcasecmp($a['label'], $b['label']));
 
+        $topExpenses = array_filter($categories, fn (array $category): bool => $category['current'] > 0);
+        usort($topExpenses, fn (array $a, array $b): int => $b['current'] <=> $a['current'] ?: strcasecmp($a['label'], $b['label']));
+
         return [
             'current' => $current,
             'previous' => $previous,
@@ -84,6 +87,7 @@ final class MonthlyComparison
             'previousDates' => [$previousStart->format('d/m/Y'), $previousEnd->format('d/m/Y')],
             'days' => $days,
             'increases' => array_slice($increases, 0, 3),
+            'topExpenses' => array_slice($topExpenses, 0, 5),
             'balanceDelta' => $current['balance'] - $previous['balance'],
             'hasEntries' => $rows->isNotEmpty(),
         ];

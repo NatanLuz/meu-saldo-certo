@@ -44,6 +44,13 @@ document.addEventListener("alpine:init", () => {
 
 Alpine.start();
 
+const printReport = document.querySelector("[data-print-report]");
+
+if (printReport) {
+    printReport.addEventListener("click", () => window.print());
+    printReport.hidden = false;
+}
+
 
 const dashboardPeriod = document.querySelector("[data-dashboard-period]");
 
