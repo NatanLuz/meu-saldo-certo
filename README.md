@@ -13,6 +13,7 @@ A personal finance app for tracking income, expenses, and balances.
 - Filter by the last 7 or 30 calendar days (including today), current month, full history, or a custom date range. The history chart keeps months from different years separate.
 - User-specific data and authorization that prevents changes to other users' transactions.
 - Monthly travel and fitness expense cards, with shortcuts to record expenses or view matching transactions.
+- Monthly spending limits by category, with progress and exact remaining or excess amounts.
 - Responsive interface with light and dark themes.
 
 ## Technologies
