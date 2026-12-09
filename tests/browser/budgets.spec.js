@@ -37,6 +37,9 @@ test("plans and tracks a monthly category budget in Brazilian reais", async ({ p
     await page.getByRole("button", { name: "Nova Transação" }).click();
     await expect(page.getByRole("row", { name: /educação/i })).toContainText("80,15");
 
+    await page.goto("/dashboard?period=7days");
+    await expect(page.getByRole("region", { name: "Avisos de orçamento" })).toHaveCount(0);
+
     await page.goto(`/budgets?month=${month}`);
     await expect(page.getByRole("progressbar", { name: "Limite usado em Educação" })).toHaveAttribute("value", "8015");
     await expect(page.getByText("Restam R$ 20,10 no limite.")).toBeVisible();
@@ -49,7 +52,17 @@ test("plans and tracks a monthly category budget in Brazilian reais", async ({ p
     await page.getByRole("button", { name: "Salvar limite" }).click();
     await expect(page.getByText("Acima do limite em R$ 30,15.")).toBeVisible();
 
+    await page.goto("/dashboard?period=7days");
+    const alerts = page.getByRole("region", { name: "Avisos de orçamento" });
+    await expect(alerts).toContainText("Educação");
+    await expect(alerts).toContainText("Acima do limite em R$ 30,15.");
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    await alerts.getByRole("link", { name: "Ver orçamentos deste mês" }).click();
+    await expect(page).toHaveURL(new RegExp(`/budgets\\?month=${month}$`));
+
     await page.getByRole("button", { name: "Remover limite de Educação" }).click();
     await expect(page.getByRole("status")).toContainText("Os lançamentos não foram alterados.");
     await expect(page.getByText(/Nenhum limite/)).toBeVisible();
+    await page.goto("/dashboard");
+    await expect(alerts).toHaveCount(0);
 });

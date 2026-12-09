@@ -2,6 +2,10 @@
     <div class="py-6 sm:py-10">
         <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 space-y-8">
 
+            @if ($budgetAlerts)
+                @include('dashboard-budget-alerts')
+            @endif
+
             <!-- Filtro de período -->
             <div class="rounded-xl border border-gray-200/90 bg-white p-4 shadow-[0_12px_28px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900 sm:p-6">
                 <div class="flex flex-col gap-4">

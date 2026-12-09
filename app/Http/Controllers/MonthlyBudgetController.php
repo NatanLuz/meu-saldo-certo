@@ -6,10 +6,9 @@ use App\Http\Requests\StoreMonthlyBudgetRequest;
 use App\Models\Category;
 use App\Models\MonthlyBudget;
 use App\Models\Transaction;
-use App\Models\User;
 use App\Support\FinancialCalendar;
+use App\Support\MonthlyBudgetUsage;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -33,7 +32,7 @@ final class MonthlyBudgetController extends Controller
             abort_if($editing === null, 404);
         }
 
-        $spending = $budgets->isEmpty() ? [] : $this->spendingByCategory($user, $start);
+        $spending = $budgets->isEmpty() ? [] : MonthlyBudgetUsage::spendingByCategory($user, $start);
         $categoryOptions = Category::where('type', Transaction::TYPE_EXPENSE)
             ->where(fn ($owners) => $owners->where('user_id', $user->id)->orWhereNull('user_id'))
             ->select('name')->distinct()->orderBy('name')->limit(50)->pluck('name');
@@ -74,31 +73,5 @@ final class MonthlyBudgetController extends Controller
 
         return redirect()->route('budgets.index', ['month' => $month])
             ->with('status', 'Limite removido. Os lançamentos não foram alterados.');
-    }
-
-    /** @return array<string, int> */
-    private function spendingByCategory(User $user, CarbonImmutable $start): array
-    {
-        $rows = $user->transactions()->toBase()
-            ->join('categories', function (JoinClause $join) use ($user): void {
-                $join->on('transactions.category_id', '=', 'categories.id')
-                    ->where(fn ($owners) => $owners->where('categories.user_id', $user->id)
-                        ->orWhereNull('categories.user_id'));
-            })
-            ->where('transactions.type', Transaction::TYPE_EXPENSE)
-            ->where('transactions.date', '>=', $start->toDateString())
-            ->where('transactions.date', '<', $start->addMonth()->toDateString())
-            ->selectRaw('categories.name, SUM(ROUND(transactions.amount * 100)) AS cents')
-            ->groupBy('transactions.category_id', 'categories.name')->get();
-
-        $spent = [];
-
-        foreach ($rows as $row) {
-            // Separate historical category IDs can refer to the same expense name.
-            $key = MonthlyBudget::categoryKey($row->name);
-            $spent[$key] = ($spent[$key] ?? 0) + (int) $row->cents;
-        }
-
-        return $spent;
     }
 }
