@@ -6,6 +6,7 @@ use App\Enums\ExpenseFocus;
 use App\Http\Requests\TransactionPeriodRequest;
 use App\Models\Transaction;
 use App\Support\FinancialCalendar;
+use App\Support\MonthlyComparison;
 use App\Support\TransactionPeriod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\View\View;
@@ -37,6 +38,9 @@ class DashboardController extends Controller
             'periodOptions' => Transaction::periodOptions(),
             'customStartDate' => $period->key === Transaction::PERIOD_CUSTOM ? $period->start?->toDateString() : null,
             'customEndDate' => $period->key === Transaction::PERIOD_CUSTOM ? $period->end?->toDateString() : null,
+            'monthlyComparison' => $request->query('comparison') === 'monthly'
+                ? MonthlyComparison::for($request->user(), $today)
+                : null,
             'monthlyData' => $this->series($baseQuery, $period),
             'expenseFocuses' => array_map(fn (ExpenseFocus $focus): array => [
                 'focus' => $focus,

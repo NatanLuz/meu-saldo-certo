@@ -35,7 +35,18 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     });
 
     const email = `qa-${info.project.name}-${Date.now()}@example.test`;
-    await page.goto("/register");
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("heading", { name: "Entenda pra onde vai teu dinheiro" })).toBeVisible();
+    await expect(page.locator("#password")).toHaveAttribute("type", "password");
+    await expect(page.getByRole("button", { name: "Acessar minha conta" })).toBeVisible();
+    await expect(page.getByText("Viagens e academia", { exact: true }).filter({ visible: true })).toHaveCount(1);
+    await expectNoPageOverflow(page);
+    await page.getByRole("link", { name: "Esqueceu sua senha?" }).click();
+    await expect(page).toHaveURL(/\/forgot-password$/);
+    await page.goBack();
+    await page.getByRole("link", { name: "Criar conta" }).click();
+    await expect(page).toHaveURL(/\/register$/);
     await page.locator("#name").fill("Conta de teste");
     await page.locator("#email").fill(email);
     await page.locator("#password").fill(password);
@@ -54,7 +65,7 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     await expect(page).toHaveURL(/\/login$/);
     await page.locator("#email").fill(email);
     await page.locator("#password").fill(password);
-    await page.locator('button[type="submit"]').click();
+    await page.getByRole("button", { name: "Acessar minha conta" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
 
     await page.getByRole("link", { name: "Registrar despesa de Viagens" }).click();
@@ -74,6 +85,7 @@ test("register, sign in, log, chart, edit and delete expenses without external r
 
     await expect(page.locator("#category_name")).toHaveAttribute("list", "category-options-income");
     await expect(page.locator('#category-options-expense option[value="Academia"]')).toHaveCount(1);
+    await page.waitForLoadState("load");
     await page.locator("#type").selectOption("expense");
     await expect(page.locator("#category_name")).toHaveAttribute("list", "category-options-expense");
     await page.locator("#type").selectOption("income");
@@ -107,6 +119,15 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     await expectChartPixels(chart, [251, 113, 133]);
     await page.getByLabel("Período", { exact: true }).selectOption("7days");
     await expect(page).toHaveURL(/period=7days/);
+
+    const comparison = page.getByRole("region", { name: "Comparativo mensal" });
+    await comparison.getByRole("link", { name: "Ver comparação mensal" }).click();
+    await expect(page).toHaveURL(/period=7days&comparison=monthly#comparativo-mensal$/);
+    await expect(comparison.getByText(/De 1 até o dia|Dia 1 de cada mês/)).toBeVisible();
+    await expectNoPageOverflow(page);
+    await comparison.getByRole("link", { name: "Ocultar comparação" }).click();
+    await expect(page).toHaveURL(/period=7days#comparativo-mensal$/);
+    await expect(comparison.getByText(/De 1 até o dia|Dia 1 de cada mês/)).toHaveCount(0);
 
     await page.getByRole("link", { name: "Ver lançamentos de Viagens" }).click();
     await expect(page).toHaveURL(/focus=viagens/);
