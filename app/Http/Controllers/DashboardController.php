@@ -6,6 +6,7 @@ use App\Enums\ExpenseFocus;
 use App\Http\Requests\TransactionPeriodRequest;
 use App\Models\Transaction;
 use App\Support\FinancialCalendar;
+use App\Support\MonthlyBudgetUsage;
 use App\Support\TransactionPeriod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\View\View;
@@ -30,6 +31,8 @@ class DashboardController extends Controller
         TransactionPeriod::preset(Transaction::PERIOD_THIS_MONTH, $today)->apply($monthlyExpenses);
 
         return view('dashboard', [
+            'budgetAlerts' => MonthlyBudgetUsage::alerts($request->user(), $today->toImmutable()->startOfMonth()),
+            'budgetMonth' => $today->format('Y-m'),
             'incomeTotal' => number_format((float) $totals->income, 2, '.', ''),
             'expenseTotal' => number_format((float) $totals->expenses, 2, '.', ''),
             'balance' => round((float) $totals->balance, 2),
