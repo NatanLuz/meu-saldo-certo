@@ -2,6 +2,10 @@
     <div class="py-6 sm:py-10">
         <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 space-y-8">
 
+            @if ($budgetAlerts)
+                @include('dashboard-budget-alerts')
+            @endif
+
             <!-- Filtro de período -->
             <div class="rounded-xl border border-gray-200/90 bg-white p-4 shadow-[0_12px_28px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900 sm:p-6">
                 <div class="flex flex-col gap-4">
@@ -22,6 +26,9 @@
 
                 <!-- Campos customizados (aparecem apenas com custom) -->
                 <form method="GET" action="{{ route('dashboard') }}" id="dashboard-period-form" class="mt-4 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end {{ $selectedPeriod === 'custom' ? 'grid' : 'hidden' }}">
+                    @if ($monthlyComparison)
+                        <input type="hidden" name="comparison" value="monthly">
+                    @endif
                     <div>
                         <label for="start_date" class="block text-xs font-semibold uppercase tracking-[0.14em] text-gray-500 dark:text-slate-400">Data Inicial</label>
                         <input id="start_date" name="start_date" type="date" value="{{ $customStartDate }}" class="mt-2 h-10 w-full rounded-xl border border-gray-300 bg-white text-sm text-gray-900 shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-green-500 dark:focus:ring-green-900/50">
@@ -97,6 +104,8 @@
                     <p class="mt-6 text-sm text-slate-600 dark:text-slate-400">Sem lançamentos para este período.</p>
                 @endif
             </div>
+
+            @include('dashboard-monthly-comparison')
         </div>
     </div>
 

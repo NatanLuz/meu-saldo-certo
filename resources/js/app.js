@@ -44,6 +44,13 @@ document.addEventListener("alpine:init", () => {
 
 Alpine.start();
 
+const printReport = document.querySelector("[data-print-report]");
+
+if (printReport) {
+    printReport.addEventListener("click", () => window.print());
+    printReport.hidden = false;
+}
+
 
 const dashboardPeriod = document.querySelector("[data-dashboard-period]");
 
@@ -61,4 +68,13 @@ const financeCanvas = document.querySelector("[data-finance-chart]");
 
 if (financeCanvas) {
     import("./finance-chart.js").then(({ mountFinanceChart }) => mountFinanceChart(financeCanvas));
+}
+
+const categoryForm = document.querySelector("[data-category-form]");
+if (categoryForm) {
+    const type = categoryForm.elements.namedItem("type");
+    const categoryName = categoryForm.elements.namedItem("category_name");
+    type.addEventListener("change", () => {
+        categoryName.setAttribute("list", `category-options-${type.value}`);
+    });
 }

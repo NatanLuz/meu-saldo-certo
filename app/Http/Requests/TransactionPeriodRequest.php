@@ -60,13 +60,14 @@ class TransactionPeriodRequest extends FormRequest
 
         $errors = $validator->errors();
         $route = $this->route()->getName();
+        $filterRoute = $route === 'transactions.export' ? 'transactions.index' : $route;
 
         throw new HttpResponseException(response()->view('transactions.invalid-period', [
-            'filterRoute' => $route,
+            'filterRoute' => $filterRoute,
             'filterErrors' => $errors,
             'startDate' => $errors->has('start_date') ? null : $this->query('start_date'),
             'endDate' => $errors->has('end_date') ? null : $this->query('end_date'),
-            'expenseFocus' => $route === 'transactions.index' ? ExpenseFocus::fromQuery($this->query('focus')) : null,
+            'expenseFocus' => $filterRoute === 'transactions.index' ? ExpenseFocus::fromQuery($this->query('focus')) : null,
         ], 422));
     }
 

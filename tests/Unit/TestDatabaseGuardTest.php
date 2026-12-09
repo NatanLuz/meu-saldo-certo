@@ -20,7 +20,8 @@ class TestDatabaseGuardTest extends TestCase
     {
         TestDatabaseGuard::ensureDisposable(['driver' => 'sqlite', 'database' => ':memory:'], false);
         TestDatabaseGuard::ensureDisposable(self::MYSQL, true);
-        $this->addToAssertionCount(2);
+        TestDatabaseGuard::ensureDisposable(['driver' => 'mariadb'] + self::MYSQL, true);
+        $this->addToAssertionCount(3);
     }
 
     #[DataProvider('unsafeConnections')]
@@ -36,6 +37,8 @@ class TestDatabaseGuardTest extends TestCase
         return [
             'SQLite database file' => [['driver' => 'sqlite', 'database' => '/existing.sqlite'], false],
             'MySQL not opted in' => [self::MYSQL, false],
+            'MariaDB not opted in' => [['driver' => 'mariadb'] + self::MYSQL, false],
+            'remote MariaDB' => [['driver' => 'mariadb', 'host' => 'database.internal'] + self::MYSQL, true],
             'remote server' => [['host' => 'database.internal'] + self::MYSQL, true],
             'non-test schema' => [['database' => 'meu_saldo_certo'] + self::MYSQL, true],
             'root account' => [['username' => 'root'] + self::MYSQL, true],

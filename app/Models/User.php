@@ -25,7 +25,7 @@ class User extends Authenticatable
     ];
 
     /**
-        * Atributos que devem ficar ocultos na serializacao.
+     * Atributos que devem ficar ocultos na serializacao.
      *
      * @var list<string>
      */
@@ -35,7 +35,7 @@ class User extends Authenticatable
     ];
 
     /**
-        * Retorna os atributos que devem ser convertidos.
+     * Retorna os atributos que devem ser convertidos.
      *
      * @return array<string, string>
      */
@@ -50,6 +50,11 @@ class User extends Authenticatable
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class);
+    }
+
+    public function monthlyBudgets(): HasMany
+    {
+        return $this->hasMany(MonthlyBudget::class);
     }
 
     public function categories(): HasMany

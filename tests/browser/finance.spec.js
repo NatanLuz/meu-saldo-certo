@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 const password = "Disposable-browser-test!";
@@ -34,7 +35,18 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     });
 
     const email = `qa-${info.project.name}-${Date.now()}@example.test`;
-    await page.goto("/register");
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("heading", { name: "Entenda pra onde vai teu dinheiro" })).toBeVisible();
+    await expect(page.locator("#password")).toHaveAttribute("type", "password");
+    await expect(page.getByRole("button", { name: "Acessar minha conta" })).toBeVisible();
+    await expect(page.getByText("Viagens e academia", { exact: true }).filter({ visible: true })).toHaveCount(1);
+    await expectNoPageOverflow(page);
+    await page.getByRole("link", { name: "Esqueceu sua senha?" }).click();
+    await expect(page).toHaveURL(/\/forgot-password$/);
+    await page.goBack();
+    await page.getByRole("link", { name: "Criar conta" }).click();
+    await expect(page).toHaveURL(/\/register$/);
     await page.locator("#name").fill("Conta de teste");
     await page.locator("#email").fill(email);
     await page.locator("#password").fill(password);
@@ -53,7 +65,7 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     await expect(page).toHaveURL(/\/login$/);
     await page.locator("#email").fill(email);
     await page.locator("#password").fill(password);
-    await page.locator('button[type="submit"]').click();
+    await page.getByRole("button", { name: "Acessar minha conta" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
 
     await page.getByRole("link", { name: "Registrar despesa de Viagens" }).click();
@@ -71,18 +83,24 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     await page.getByRole("button", { name: "Nova Transação" }).click();
     await expect(page.getByRole("row", { name: /Academia/ })).toContainText("50,00");
 
+    await expect(page.locator("#category_name")).toHaveAttribute("list", "category-options-income");
+    await expect(page.locator('#category-options-expense option[value="Academia"]')).toHaveCount(1);
+    await page.waitForLoadState("load");
+    await page.locator("#type").selectOption("expense");
+    await expect(page.locator("#category_name")).toHaveAttribute("list", "category-options-expense");
     await page.locator("#type").selectOption("income");
+    await expect(page.locator("#category_name")).toHaveAttribute("list", "category-options-income");
     await page.locator("#category_name").fill("Salário");
-    await page.locator("#amount").fill("500.00");
+    await page.locator("#amount").fill("500.20");
     await page.getByRole("button", { name: "Nova Transação" }).click();
-    await expect(page.getByRole("row", { name: /Salário/ })).toContainText("500,00");
+    await expect(page.getByRole("row", { name: /Salário/ })).toContainText("500,20");
 
     await page.goto("/dashboard");
     const travel = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Viagens" }) });
     await expect(travel).toContainText("123,45");
     const fitness = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Academia" }) });
     await expect(fitness).toContainText("50,00");
-    await expect(page.getByText(/326,55/)).toBeVisible();
+    await expect(page.getByText(/326,75/)).toBeVisible();
     const chart = page.getByRole("img", { name: "Gráfico de receitas e despesas" });
     await expect(chart).toBeVisible();
     await expectChartPixels(chart, [220, 38, 38]);
@@ -102,13 +120,45 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     await page.getByLabel("Período", { exact: true }).selectOption("7days");
     await expect(page).toHaveURL(/period=7days/);
 
+    const comparison = page.getByRole("region", { name: "Comparativo mensal" });
+    await comparison.getByRole("link", { name: "Ver comparação mensal" }).click();
+    await expect(page).toHaveURL(/period=7days&comparison=monthly#comparativo-mensal$/);
+    await expect(comparison.getByText(/De 1 até o dia|Dia 1 de cada mês/)).toBeVisible();
+    await expectNoPageOverflow(page);
+    await comparison.getByRole("link", { name: "Ocultar comparação" }).click();
+    await expect(page).toHaveURL(/period=7days#comparativo-mensal$/);
+    await expect(comparison.getByText(/De 1 até o dia|Dia 1 de cada mês/)).toHaveCount(0);
+
     await page.getByRole("link", { name: "Ver lançamentos de Viagens" }).click();
     await expect(page).toHaveURL(/focus=viagens/);
     await expectNoPageOverflow(page);
     await page.getByRole("link", { name: "Editar" }).click();
+    await expect(page.locator("#category_name")).toHaveAttribute("list", "category-options-expense");
+    await expect(page.locator('#category-options-expense option[value="Viagens"]')).toHaveCount(1);
     await page.locator("#amount").fill("140.10");
     await page.getByRole("button", { name: "Salvar" }).click();
     await expect(page.getByRole("row", { name: /Viagens/ })).toContainText("140,10");
+
+    await page.goto(`/transactions?focus=viagens&period=custom&start_date=${day}&end_date=${day}`);
+    const downloadReady = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Exportar CSV" }).click();
+    const download = await downloadReady;
+    expect(download.suggestedFilename()).toBe("meu-saldo-certo-lancamentos.csv");
+    const csv = await readFile(await download.path(), "utf8");
+    expect(csv).toContain(`${day};Despesa;Viagens;140,10`);
+    expect(csv).not.toContain("Academia");
+    expect(csv).not.toContain("Salário");
+
+    await page.goto(`/transactions?period=custom&start_date=${day}&end_date=${day}`);
+    const statementReady = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Exportar CSV" }).click();
+    const statement = await readFile(await (await statementReady).path());
+    expect([...statement.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const lines = statement.subarray(3).toString("utf8").split("\r\n");
+    expect(lines[0]).toBe('Data;Tipo;Categoria;"Valor (BRL)"');
+    expect(lines).toContain(`${day};Receita;Salário;500,20`);
+    expect(lines).toContain(`${day};Despesa;Academia;50,00`);
+    expect(lines).toContain(`${day};Despesa;Viagens;140,10`);
 
     const invalid = await page.goto("/transactions?period=custom&start_date=2026-02-29");
     expect(invalid.status()).toBe(422);
