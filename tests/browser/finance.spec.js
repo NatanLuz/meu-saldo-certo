@@ -102,6 +102,15 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     await page.getByLabel("Período", { exact: true }).selectOption("7days");
     await expect(page).toHaveURL(/period=7days/);
 
+    const comparison = page.getByRole("region", { name: "Comparativo mensal" });
+    await comparison.getByRole("link", { name: "Ver comparação mensal" }).click();
+    await expect(page).toHaveURL(/period=7days&comparison=monthly#comparativo-mensal$/);
+    await expect(comparison.getByText(/De 1 até o dia|Dia 1 de cada mês/)).toBeVisible();
+    await expectNoPageOverflow(page);
+    await comparison.getByRole("link", { name: "Ocultar comparação" }).click();
+    await expect(page).toHaveURL(/period=7days#comparativo-mensal$/);
+    await expect(comparison.getByText(/De 1 até o dia|Dia 1 de cada mês/)).toHaveCount(0);
+
     await page.getByRole("link", { name: "Ver lançamentos de Viagens" }).click();
     await expect(page).toHaveURL(/focus=viagens/);
     await expectNoPageOverflow(page);
