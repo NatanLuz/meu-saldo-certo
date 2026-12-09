@@ -61,6 +61,8 @@
                 @endif
             </p>
 
+            @include('dashboard-monthly-insights', ['insights' => $monthlySpendingInsights])
+
             <h3 class="mt-5 font-semibold text-slate-900 dark:text-slate-100">Onde o gasto mais aumentou</h3>
             @if ($monthlyComparison['increases'])
                 <ul class="mt-2 divide-y divide-slate-200 dark:divide-slate-700">

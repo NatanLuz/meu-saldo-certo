@@ -18,6 +18,10 @@ A personal finance app for tracking income, expenses, and balances.
 
 Open **Comparativo mensal** on the dashboard and select **Abrir relatório para imprimir**. The report uses equivalent days in both months; use the browser’s **Save as PDF** option to keep a copy.
 
+The comparison also shows spending changes and the share of expenses in the largest category. Insights use the existing account totals, with no AI service or additional database queries.
+
+See the [product roadmap](docs/product-roadmap.md) for planned improvements and release checks.
+
 ## Technologies
 
 - PHP and Laravel

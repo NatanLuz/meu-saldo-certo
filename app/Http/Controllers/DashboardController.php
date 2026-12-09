@@ -7,6 +7,7 @@ use App\Http\Requests\TransactionPeriodRequest;
 use App\Models\Transaction;
 use App\Support\FinancialCalendar;
 use App\Support\MonthlyComparison;
+use App\Support\MonthlySpendingInsights;
 use App\Support\TransactionPeriod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\View\View;
@@ -30,6 +31,10 @@ class DashboardController extends Controller
         $monthlyExpenses = $request->user()->transactions()->getQuery();
         TransactionPeriod::preset(Transaction::PERIOD_THIS_MONTH, $today)->apply($monthlyExpenses);
 
+        $comparison = $request->query('comparison') === 'monthly'
+            ? MonthlyComparison::for($request->user(), $today)
+            : null;
+
         return view('dashboard', [
             'incomeTotal' => number_format((float) $totals->income, 2, '.', ''),
             'expenseTotal' => number_format((float) $totals->expenses, 2, '.', ''),
@@ -38,9 +43,8 @@ class DashboardController extends Controller
             'periodOptions' => Transaction::periodOptions(),
             'customStartDate' => $period->key === Transaction::PERIOD_CUSTOM ? $period->start?->toDateString() : null,
             'customEndDate' => $period->key === Transaction::PERIOD_CUSTOM ? $period->end?->toDateString() : null,
-            'monthlyComparison' => $request->query('comparison') === 'monthly'
-                ? MonthlyComparison::for($request->user(), $today)
-                : null,
+            'monthlyComparison' => $comparison,
+            'monthlySpendingInsights' => $comparison === null ? null : MonthlySpendingInsights::fromComparison($comparison),
             'monthlyData' => $this->series($baseQuery, $period),
             'expenseFocuses' => array_map(fn (ExpenseFocus $focus): array => [
                 'focus' => $focus,
