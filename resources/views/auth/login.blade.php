@@ -1,10 +1,37 @@
 @extends('layouts.auth-split')
 
-@section('auth.header')
-    <div class="mb-8 space-y-3">
-        <h2 class="text-2xl font-semibold tracking-tight text-slate-900">Entrar na sua conta</h2>
-        <p class="text-sm text-slate-600">Acesse seu painel e acompanhe seu fluxo financeiro.</p>
+@section('auth.aside-background', 'from-emerald-950 via-green-900 to-teal-800')
+
+@section('auth.aside')
+    <div class="relative mx-auto w-full max-w-lg space-y-9">
+        <div class="flex items-center gap-4">
+            <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white p-1 ring-1 ring-white/40">
+                <img src="{{ asset('img/logo.png') }}" alt="" width="56" height="56" class="h-14 w-14 object-contain" />
+            </div>
+            <p class="text-lg font-semibold tracking-tight">{{ config('app.name', 'Meu Saldo Certo') }}</p>
+        </div>
+        @include('auth.partials.login-highlights', ['onDark' => true])
     </div>
+@endsection
+
+@section('auth.mobile-brand')
+    <div class="mb-4 flex items-center gap-3 lg:hidden">
+        <img src="{{ asset('img/logo.png') }}" alt="" width="44" height="44" class="h-11 w-11 rounded-xl bg-white object-contain ring-1 ring-slate-200" />
+        <p class="text-sm font-semibold text-slate-900">{{ config('app.name', 'Meu Saldo Certo') }}</p>
+    </div>
+@endsection
+
+@section('auth.header')
+    <header class="mb-6 space-y-2 sm:mb-7">
+        <h1 class="text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-3xl">Entenda pra onde vai teu dinheiro</h1>
+        <p class="text-sm leading-relaxed text-slate-600">Acompanhe receitas, despesas e saldo em um só lugar.</p>
+    </header>
+@endsection
+
+@section('auth.after')
+    <section class="mt-6 lg:hidden" aria-label="Recursos do Meu Saldo Certo">
+        @include('auth.partials.login-highlights', ['onDark' => false])
+    </section>
 @endsection
 
 @section('content')
@@ -48,7 +75,6 @@
                         name="email"
                         value="{{ old('email') }}"
                         required
-                        autofocus
                         autocomplete="username"
                         class="block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 shadow-sm transition-all duration-200 placeholder:text-slate-400 focus:border-green-600 focus:ring-2 focus:ring-green-500/30 focus:shadow-md {{ $errors->has('email') ? 'border-red-500 bg-red-50 focus:border-red-600 focus:ring-red-500/30' : '' }}"
                         placeholder="voce@exemplo.com"
@@ -70,6 +96,7 @@
                 <div class="relative mt-1">
                     <input
                         id="password"
+                        type="password"
                         x-bind:type="showPassword ? 'text' : 'password'"
                         name="password"
                         required
@@ -118,8 +145,8 @@
                 :disabled="isLoading"
                 class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 py-4 text-base font-semibold tracking-wide text-white shadow-lg shadow-green-600/30 transition duration-200 hover:bg-green-700 hover:shadow-xl hover:shadow-green-600/40 active:scale-95 focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:ring-offset-white disabled:cursor-not-allowed disabled:opacity-70"
             >
-                <span x-show="!isLoading">Entrar</span>
-                <span x-show="isLoading" class="flex items-center gap-2">
+                <span x-show="!isLoading">Acessar minha conta</span>
+                <span x-show="isLoading" x-cloak class="flex items-center gap-2">
                     <svg class="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -128,23 +155,14 @@
                 </span>
             </button>
 
-            <div class="flex items-center gap-4 py-1">
-                <div class="h-px flex-1 bg-slate-200"></div>
-                <span class="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400">ou</span>
-                <div class="h-px flex-1 bg-slate-200"></div>
-            </div>
-
-            @if (Route::has('password.request'))
-                <div class="text-center">
-                    <a class="text-sm font-medium text-slate-600 transition hover:text-slate-900 hover:underline focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2" href="{{ route('password.request') }}">
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+                @if (Route::has('password.request'))
+                    <a class="inline-flex min-h-10 items-center rounded font-medium text-slate-600 underline-offset-4 hover:text-slate-900 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700" href="{{ route('password.request') }}">
                         Esqueceu sua senha?
                     </a>
-                </div>
-            @endif
+                @endif
 
-            <div class="text-center text-sm text-slate-600">
-                Não tem uma conta?
-                <a href="{{ route('register') }}" class="font-semibold text-green-700 transition hover:text-green-800 hover:underline">
+                <a href="{{ route('register') }}" class="inline-flex min-h-10 items-center rounded font-semibold text-emerald-800 underline decoration-emerald-300 underline-offset-4 hover:decoration-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
                     Criar conta
                 </a>
             </div>

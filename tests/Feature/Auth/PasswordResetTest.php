@@ -59,8 +59,8 @@ class PasswordResetTest extends TestCase
             $response = $this->post('/reset-password', [
                 'token' => $notification->token,
                 'email' => $user->email,
-                'password' => 'password',
-                'password_confirmation' => 'password',
+                'password' => 'new-test-password',
+                'password_confirmation' => 'new-test-password',
             ]);
 
             $response
@@ -69,5 +69,9 @@ class PasswordResetTest extends TestCase
 
             return true;
         });
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'new-test-password'])
+            ->assertRedirect(route('dashboard', absolute: false));
+        $this->assertAuthenticatedAs($user);
     }
 }

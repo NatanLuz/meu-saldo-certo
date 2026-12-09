@@ -31,7 +31,7 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        // Asset compilation and real pages are exercised by build and Docker CI jobs.
+        // Asset compilation and real pages are exercised by the frontend build and browser checks.
         $this->withoutVite();
     }
 }
