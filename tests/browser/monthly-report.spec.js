@@ -25,6 +25,10 @@ test("opens and prints a private monthly report with Brazilian formatting", asyn
 
     await page.goto("/dashboard?period=7days");
     await page.getByRole("link", { name: "Ver comparação mensal" }).click();
+    const insights = page.getByRole("region", { name: "O que mudou nos gastos" });
+    await expect(insights).toContainText("Não houve despesas no período anterior");
+    await expect(insights).toContainText(/Educação somou R\$ 1\.234,56, ou 100,0%/);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     const responsePromise = page.waitForResponse(response => new URL(response.url()).pathname === "/reports/monthly");
     await page.getByRole("link", { name: "Abrir relatório para imprimir" }).click();
     const response = await responsePromise;
