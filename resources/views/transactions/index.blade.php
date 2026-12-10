@@ -8,8 +8,8 @@
                     @endif
                     <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                         <div class="space-y-1">
-                            <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-slate-400">Filtro de Período</p>
-                            <h3 class="text-sm font-semibold text-gray-800 dark:text-slate-100">Filtre a lista por intervalo</h3>
+                            <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-slate-400">Buscar lançamentos</p>
+                            <h3 class="text-sm font-semibold text-gray-800 dark:text-slate-100">Combine período, categoria e valor</h3>
                         </div>
 
                         <div class="flex w-full flex-col gap-3 sm:flex-row sm:items-end lg:w-auto lg:justify-end">
@@ -22,11 +22,19 @@
                                 </select>
                             </div>
 
-                            <div class="w-full sm:w-auto">
-                                <button type="submit" class="h-10 w-full rounded-xl border border-green-700 bg-green-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-200 sm:w-auto">
-                                    Aplicar
-                                </button>
-                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <x-input-label for="history-category" value="Nome da categoria" />
+                            <x-text-input id="history-category" name="category" :value="$categorySearch" maxlength="80"
+                                placeholder="Ex.: Educação" class="mt-1 block min-w-0 w-full" />
+                        </div>
+                        <div>
+                            <x-input-label for="history-amount" value="Valor exato (R$)" />
+                            <x-text-input id="history-amount" name="amount" :value="$amountSearch" inputmode="decimal" maxlength="13"
+                                placeholder="Ex.: 80,20" class="mt-1 block min-w-0 w-full" />
                         </div>
                     </div>
 
@@ -40,6 +48,17 @@
                             <label for="end_date" class="block text-xs uppercase tracking-wide text-gray-500 dark:text-slate-400">Data Final</label>
                             <input id="end_date" name="end_date" type="date" value="{{ $customEndDate }}" class="mt-2 h-10 w-full rounded-xl border border-gray-300 bg-white text-sm text-gray-900 shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-green-500 dark:focus:ring-green-900/50">
                         </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-4">
+                        <button type="submit" class="h-10 rounded-xl border border-green-700 bg-green-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-200">Aplicar</button>
+                        @if ($categorySearch !== null || $amountSearch !== null)
+                            <a href="{{ route('transactions.index', array_filter([
+                                'period' => $selectedPeriod,
+                                'start_date' => $customStartDate,
+                                'end_date' => $customEndDate,
+                                'focus' => $expenseFocus?->value,
+                            ])) }}" class="inline-block text-sm font-semibold text-emerald-800 underline dark:text-emerald-300">Limpar busca</a>
+                        @endif
                     </div>
                 </form>
             </div>
@@ -135,10 +154,12 @@
                         'start_date' => $customStartDate,
                         'end_date' => $customEndDate,
                         'focus' => $expenseFocus?->value,
-                    ])) }}" class="inline-flex min-h-10 items-center rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-slate-700 dark:text-emerald-300 dark:hover:bg-slate-800">Exportar CSV</a>
+                        'category' => $categorySearch,
+                        'amount' => $amountSearch,
+                    ], fn ($value) => $value !== null)) }}" class="inline-flex min-h-10 items-center rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:border-slate-700 dark:text-emerald-300 dark:hover:bg-slate-800">Exportar CSV</a>
                 </div>
                 @if ($expenseFocus)
-                    <a href="{{ route('transactions.index', array_filter(['period' => $selectedPeriod, 'start_date' => $customStartDate, 'end_date' => $customEndDate])) }}" class="mb-4 inline-block text-sm font-semibold text-emerald-700 underline dark:text-emerald-300">Limpar filtro de categoria</a>
+                    <a href="{{ route('transactions.index', array_filter(['period' => $selectedPeriod, 'start_date' => $customStartDate, 'end_date' => $customEndDate, 'category' => $categorySearch, 'amount' => $amountSearch], fn ($value) => $value !== null)) }}" class="mb-4 inline-block text-sm font-semibold text-emerald-700 underline dark:text-emerald-300">Limpar atalho de categoria</a>
                 @endif
 
                 <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-slate-700">

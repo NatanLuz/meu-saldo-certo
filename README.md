@@ -104,7 +104,7 @@ For a future standalone PHP/MariaDB demo, see the [alwaysdata Free runbook](docs
 
 ## CSV export
 
-On the transactions page, apply the desired period and select **Exportar CSV**. The file includes all matching entries from the signed-in account, across all pages, and keeps the active travel or fitness filter. It uses UTF-8, semicolon separators, ISO dates and a decimal comma for amounts in BRL. If the filters match no entries, the file contains only its headers.
+On the transactions page, filter by date, a category name (or part of it), or an exact amount. Decimal comma and decimal point are both accepted without thousands separators. Select **Exportar CSV** to download the same filtered results. The file includes all matching entries from the signed-in account, across all pages, and keeps the active travel or fitness filter. It uses UTF-8, semicolon separators, ISO dates and a decimal comma for amounts in BRL. If the filters match no entries, the file contains only its headers.
 
 ## Screenshots
 

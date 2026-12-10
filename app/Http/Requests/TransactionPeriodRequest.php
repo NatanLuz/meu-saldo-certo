@@ -9,6 +9,7 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\MessageBag;
 
 class TransactionPeriodRequest extends FormRequest
 {
@@ -64,11 +65,18 @@ class TransactionPeriodRequest extends FormRequest
 
         throw new HttpResponseException(response()->view('transactions.invalid-period', [
             'filterRoute' => $filterRoute,
+            'filterPeriod' => $this->periodKey(),
+            'historyFields' => $this->historyFields($errors),
             'filterErrors' => $errors,
             'startDate' => $errors->has('start_date') ? null : $this->query('start_date'),
             'endDate' => $errors->has('end_date') ? null : $this->query('end_date'),
             'expenseFocus' => $filterRoute === 'transactions.index' ? ExpenseFocus::fromQuery($this->query('focus')) : null,
         ], 422));
+    }
+
+    protected function historyFields(MessageBag $errors): array
+    {
+        return [];
     }
 
     private function periodKey(): string

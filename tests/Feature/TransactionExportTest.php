@@ -138,6 +138,61 @@ class TransactionExportTest extends TestCase
         $this->assertSame(['2026-11-30', 'Despesa', $first->category->name, '1,00'], $rows[502]);
     }
 
+    public function test_search_filters_are_shared_by_history_pagination_and_csv(): void
+    {
+        $account = User::factory()->create();
+        $other = User::factory()->create();
+        $oldest = $this->record($account, 'EDUCAÇÃO', '2026-12-01', '45.20');
+        foreach (range(1, 10) as $entry) {
+            $this->record($account, 'Educação', '2026-12-02', '45.20');
+        }
+        $this->record($account, 'Educação', '2026-12-02', '45.21');
+        $this->record($account, 'Educação', '2026-11-30', '45.20');
+        $this->record($account, 'Educação', '2026-12-03', '45.20');
+        $literal = $this->record($account, 'Educa%ção', '2026-12-02', '45.20');
+        $travel = $this->record($account, 'Viagens', '2026-12-01', '45.20');
+        $this->record($other, 'Educação externa', '2026-12-02', '45.20');
+
+        $filters = ['period' => 'custom', 'start_date' => '2026-12-01', 'end_date' => '2026-12-02', 'category' => 'educaç', 'amount' => '45,20'];
+        $this->actingAs($account);
+        $list = $this->get(route('transactions.index', $filters + ['page' => 2]))->assertOk()->viewData('transactions');
+        $this->assertSame(11, $list->total());
+        $this->assertSame([$oldest->id], $list->getCollection()->modelKeys());
+        $this->assertStringContainsString('amount=45%2C20', $list->previousPageUrl());
+        $this->assertStringContainsString('category=educa%C3%A7', $list->previousPageUrl());
+
+        $csv = $this->get(route('transactions.export', $filters + ['page' => 2]))->assertDownload('meu-saldo-certo-lancamentos.csv');
+        $this->assertSame([
+            ['Data', 'Tipo', 'Categoria', 'Valor (BRL)'],
+            ...array_fill(0, 10, ['2026-12-02', 'Despesa', 'Educação', '45,20']),
+            ['2026-12-01', 'Despesa', 'EDUCAÇÃO', '45,20'],
+        ], $this->rows($csv));
+
+        $this->get(route('transactions.index', $filters + ['focus' => 'viagens']))->assertOk()
+            ->assertViewHas('transactions', fn ($rows) => $rows->total() === 0);
+        $this->get(route('transactions.index', ['category' => 'via', 'amount' => '45.20', 'focus' => 'viagens'] + $filters))->assertOk()
+            ->assertViewHas('transactions', fn ($rows) => $rows->getCollection()->modelKeys() === [$travel->id]);
+        $this->get(route('transactions.index', ['category' => 'educa%'] + $filters))->assertOk()
+            ->assertViewHas('transactions', fn ($rows) => $rows->getCollection()->modelKeys() === [$literal->id]);
+    }
+
+    public function test_invalid_search_fields_never_broaden_history_or_download(): void
+    {
+        $account = User::factory()->create();
+        $this->record($account, 'Dados que não devem ser exibidos', '2026-12-01', '45.20');
+        $this->actingAs($account);
+        foreach (['45,201', '1.000,00', '1e3', '-1', ['45,20']] as $invalid) {
+            $this->get(route('transactions.index', ['period' => 'this_month', 'category' => 'educaç', 'amount' => $invalid]))
+                ->assertUnprocessable()
+                ->assertSeeText('Corrija os campos da busca')
+                ->assertSee('educaç')
+                ->assertDontSee('Dados que não devem ser exibidos');
+            $this->get(route('transactions.export', ['amount' => $invalid]))
+                ->assertUnprocessable()->assertHeaderMissing('Content-Disposition');
+        }
+        $this->get(route('transactions.index', ['category' => ['educaç']]))->assertUnprocessable();
+    }
+
     private function record(User $user, string $category, string $date, string $amount, string $type = Transaction::TYPE_EXPENSE): Transaction
     {
         $category = $user->categories()->create(['name' => $category, 'type' => $type]);

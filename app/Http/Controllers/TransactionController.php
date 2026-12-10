@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ExpenseFocus;
 use App\Http\Requests\StoreTransactionRequest;
-use App\Http\Requests\TransactionPeriodRequest;
+use App\Http\Requests\TransactionHistoryRequest;
 use App\Models\Transaction;
 use App\Support\FinancialCalendar;
 use App\Support\TransactionCategories;
@@ -18,7 +18,7 @@ class TransactionController extends Controller
 {
     public function __construct(private readonly TransactionCategories $categories) {}
 
-    public function index(TransactionPeriodRequest $request): View
+    public function index(TransactionHistoryRequest $request): View
     {
         $this->authorize('viewAny', Transaction::class);
 
@@ -27,13 +27,15 @@ class TransactionController extends Controller
         $period = $request->period($today);
         $focus = ExpenseFocus::fromQuery($request->query('focus'));
         $expensePreset = ExpenseFocus::fromQuery($request->query('new_expense'));
-        $transactions = TransactionHistory::query($user, $period, $focus)
+        $transactions = TransactionHistory::query($user, $period, $focus, $request->categorySearch(), $request->amountSearch())
             ->with('category')
             ->paginate(10)
             ->withQueryString();
 
         return view('transactions.index', [
             'transactions' => $transactions,
+            'categorySearch' => $request->categorySearch(),
+            'amountSearch' => $request->query('amount'),
             'categorySuggestions' => $this->categories->suggestions($user),
             'today' => $today->toDateString(),
             'expenseFocus' => $focus,
