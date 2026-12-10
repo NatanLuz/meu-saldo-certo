@@ -160,6 +160,20 @@ test("register, sign in, log, chart, edit and delete expenses without external r
     expect(lines).toContain(`${day};Despesa;Academia;50,00`);
     expect(lines).toContain(`${day};Despesa;Viagens;140,10`);
 
+    await page.getByLabel("Nome da categoria").fill("salá");
+    await page.getByLabel("Valor exato (R$)").fill("500,20");
+    await page.getByRole("button", { name: "Aplicar", exact: true }).click();
+    await expect(page.getByRole("row", { name: /Salário/ })).toContainText("500,20");
+    await expect(page.getByRole("row", { name: /Viagens/ })).toHaveCount(0);
+    await expectNoPageOverflow(page);
+    const searchDownload = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Exportar CSV" }).click();
+    const searchCsv = await readFile(await (await searchDownload).path(), "utf8");
+    expect(searchCsv).toContain(`${day};Receita;Salário;500,20`);
+    expect(searchCsv).not.toContain("Viagens");
+    await page.getByRole("link", { name: "Limpar busca" }).click();
+    await expect(page.getByRole("row", { name: /Viagens/ })).toContainText("140,10");
+
     const invalid = await page.goto("/transactions?period=custom&start_date=2026-02-29");
     expect(invalid.status()).toBe(422);
     await expect(page.getByRole("heading", { name: "Corrija as datas do filtro" })).toBeVisible();

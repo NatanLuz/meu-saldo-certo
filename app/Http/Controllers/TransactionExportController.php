@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ExpenseFocus;
-use App\Http\Requests\TransactionPeriodRequest;
+use App\Http\Requests\TransactionHistoryRequest;
 use App\Models\Transaction;
 use App\Support\FinancialCalendar;
 use App\Support\TransactionHistory;
@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class TransactionExportController extends Controller
 {
-    public function __invoke(TransactionPeriodRequest $request): StreamedResponse
+    public function __invoke(TransactionHistoryRequest $request): StreamedResponse
     {
         $this->authorize('viewAny', Transaction::class);
 
@@ -21,6 +21,8 @@ final class TransactionExportController extends Controller
             $user,
             $request->period(FinancialCalendar::today()),
             ExpenseFocus::fromQuery($request->query('focus')),
+            $request->categorySearch(),
+            $request->amountSearch(),
         )->with(['category' => fn ($category) => $category
             ->where(fn ($owners) => $owners->where('user_id', $user->id)->orWhereNull('user_id'))
             ->select('id', 'name')]);
