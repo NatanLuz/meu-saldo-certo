@@ -2,7 +2,13 @@
 
 A personal finance app for tracking income, expenses, and balances.
 
-![Meu Saldo Certo dashboard](screenshots/dashboard.png)
+## Dashboard demo
+
+![Meu Saldo Certo dashboard showing an Educação budget of R$ 100,25, with R$ 80,20 spent and R$ 20,05 remaining](screenshots/dashboard-budget-alert.png)
+
+*Screenshot from the running app with fictional data.*
+
+The budget alert appears at **80% of the monthly category limit**. In this example, spending **R$ 80,19** against an Educação budget of **R$ 100,25** shows no alert; **R$ 80,20** does. The [automated threshold test](tests/Feature/MonthlyBudgetAlertsTest.php) checks that one-cent boundary and distinguishes reaching the limit from exceeding it.
 
 ## Features
 
