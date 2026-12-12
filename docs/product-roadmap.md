@@ -7,7 +7,7 @@ Keep one Laravel application with Blade, Chart.js, and the existing SQL database
 | Understand spending | Monthly comparison, printable report, and automatic insights from verified totals. Improve dashboard charts and mobile readability as part of this work. |
 | Plan spending | Monthly category budgets and progress, then in-app threshold alerts. Start with fixed limits; add savings goals as a distinct feature. |
 | Find and organize transactions | Extend the date filter with description, category, and amount search. Add optional tags without replacing categories. |
-| Look ahead | Financial calendar, recurring transactions, expected income, due dates, and reminders. Prevent duplicate occurrences and let users confirm or correct planned entries. |
+| Look ahead | Start with a read-only financial calendar: daily totals from recorded transactions and links to the matching history. Plan recurring transactions, expected income, due dates, and reminders separately, with duplicate prevention and a way to confirm or correct planned entries. |
 | Import historical data | CSV first, then evaluate Excel. Preview rows, validate Brazilian decimals and dates, and show errors before saving. |
 | Explain with AI | Prototype optional natural-language explanations using synthetic data and a local model. Calculate totals in Laravel, keep the rule-based fallback, and test that model text does not change the figures. |
 
