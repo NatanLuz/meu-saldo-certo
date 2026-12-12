@@ -1,6 +1,6 @@
 # Meu Saldo Certo
 
-A personal finance app for tracking income, expenses, and balances.
+A personal finance app for tracking income, expenses, and balances for you control.
 
 ![Meu Saldo Certo dashboard](screenshots/dashboard.png)
 
