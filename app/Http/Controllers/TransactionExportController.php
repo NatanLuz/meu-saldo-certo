@@ -6,6 +6,7 @@ use App\Enums\ExpenseFocus;
 use App\Http\Requests\TransactionHistoryRequest;
 use App\Models\Transaction;
 use App\Support\FinancialCalendar;
+use App\Support\TransactionCsvFormat;
 use App\Support\TransactionHistory;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -37,7 +38,7 @@ final class TransactionExportController extends Controller
             try {
                 // UTF-8 BOM and semicolon-separated fields are recognized by Excel in pt-BR.
                 fwrite($output, "\xEF\xBB\xBF");
-                fputcsv($output, ['Data', 'Tipo', 'Categoria', 'Valor (BRL)'], ';', '"', '', "\r\n");
+                fputcsv($output, TransactionCsvFormat::HEADER, ';', '"', '', "\r\n");
 
                 foreach ($query->lazy(500) as $entry) {
                     fputcsv($output, [
@@ -59,7 +60,7 @@ final class TransactionExportController extends Controller
     private function spreadsheetText(string $value): string
     {
         // Spreadsheet programs may evaluate cells starting with a formula marker.
-        if (preg_match('/^[\s\p{Z}\x{FEFF}]*[=+\-@＝＋－＠]|^[\t\r\n]/u', $value) === 1) {
+        if (TransactionCsvFormat::needsSpreadsheetProtection($value)) {
             return "'".$value;
         }
 
