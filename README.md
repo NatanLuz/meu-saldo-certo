@@ -1,6 +1,6 @@
 # Meu Saldo Certo
 
-A personal finance app that helps you answer three everyday questions: where did my money go, how much is left, and am I close to my spending limit?
+A personal finance app to track income, expenses, and your balance. It helps you answer three everyday questions: where did my money go, how much is left, and am I close to my spending limit?
 
 Record income and expenses, set a monthly limit for a category, and use the dashboard to see what is left. Compare the same number of days across two months, or filter your transaction history and export those same results to a spreadsheet.
 
@@ -115,6 +115,8 @@ For a future standalone PHP/MariaDB demo, see the [alwaysdata Free runbook](docs
 ## CSV export
 
 On the transactions page, filter by date, a category name (or part of it), or an exact amount. Decimal comma and decimal point are both accepted without thousands separators. Select **Exportar CSV** to download the same filtered results. The file includes all matching entries from the signed-in account, across all pages, and keeps the active travel or fitness filter. It uses UTF-8, semicolon separators, ISO dates and a decimal comma for amounts in BRL. If the filters match no entries, the file contains only its headers.
+
+Use **Prévia de importação CSV** to check a file without saving any transactions or categories. It validates the app's own export format and flags possible duplicates. See the [CSV preview guide](docs/csv-import-preview.md) for supported files and limits.
 
 ## Screenshots
 
