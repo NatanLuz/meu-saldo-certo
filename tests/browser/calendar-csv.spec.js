@@ -2,6 +2,14 @@ import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
 test("CSV preview leaves the same day's calendar and history unchanged", async ({ page, baseURL, isMobile }) => {
+    if (isMobile) {
+        await page.setViewportSize({ width: 320, height: 740 });
+    }
+
+    const expectNoHorizontalPageScroll = () => expect.poll(() => page.evaluate(() => (
+        document.documentElement.scrollWidth <= innerWidth + 1
+    ))).toBe(true);
+
     await page.route("**/*", route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
     await page.goto("/register");
     await page.locator("#name").fill("Conta fictícia");
@@ -26,7 +34,7 @@ test("CSV preview leaves the same day's calendar and history unchanged", async (
     async function expectCalendarBaseline() {
         await expect(day).toBeVisible();
         await expect(monthlySummary).toHaveText(["R$ 0,00", "R$ 20,05", "R$ -20,05"]);
-        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        await expectNoHorizontalPageScroll();
     }
 
     await page.goto("/transactions");
@@ -48,6 +56,7 @@ test("CSV preview leaves the same day's calendar and history unchanged", async (
             "\uFEFFData;Tipo;Categoria;Valor (BRL)",
             "2028-02-29;Despesa;Educação;20,05",
             "2028-02-29;Receita;Bônus;30,15",
+            "2028-02-31;Receita;Ajuste inválido;1,00",
         ].join("\r\n")),
     });
     await page.getByRole("button", { name: "Gerar prévia" }).click();
@@ -55,6 +64,9 @@ test("CSV preview leaves the same day's calendar and history unchanged", async (
     const preview = page.getByRole("region", { name: "Registros do CSV" });
     await expect(preview.getByRole("row", { name: /Educação.*20,05.*[Dd]uplicata/ })).toHaveCount(1);
     await expect(preview.getByRole("row", { name: /Bônus.*30,15/ })).toHaveCount(1);
+
+    await expect(preview.getByRole("row", { name: /Ajuste inválido.*Data inválida/ })).toHaveCount(1);
+    await expectNoHorizontalPageScroll();
 
     await page.goto("/calendar?month=2028-02");
     await expectCalendarBaseline();
@@ -67,4 +79,5 @@ test("CSV preview leaves the same day's calendar and history unchanged", async (
     await expect(page.locator("tbody tr")).toHaveCount(1);
     await expect(page.getByRole("row", { name: /Educação.*20,05/ })).toHaveCount(1);
     await expect(page.getByRole("row", { name: /Bônus/ })).toHaveCount(0);
+    await expectNoHorizontalPageScroll();
 });
