@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
-test("CSV preview leaves the same day's calendar and history unchanged", async ({ page, baseURL, isMobile }) => {
+test("CSV preview leaves dashboard, calendar, and history totals unchanged", async ({ page, baseURL, isMobile }) => {
     if (isMobile) {
         await page.setViewportSize({ width: 320, height: 740 });
     }
@@ -20,13 +20,37 @@ test("CSV preview leaves the same day's calendar and history unchanged", async (
     await page.getByRole("button", { name: "Cadastrar" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
 
-    await page.goto("/transactions");
-    await page.locator("#type").selectOption("expense");
-    await page.locator("#date").fill("2028-02-29");
-    await page.locator("#category_name").fill("Educação");
-    await page.locator("#amount").fill("20.05");
-    await page.getByRole("button", { name: "Nova Transação" }).click();
-    await expect(page.getByText("Transação criada com sucesso.")).toBeVisible();
+    async function createExpense(date, category, amount) {
+        await page.goto("/transactions");
+        await page.locator("#type").selectOption("expense");
+        await page.locator("#date").fill(date);
+        await page.locator("#category_name").fill(category);
+        await page.locator("#amount").fill(amount);
+        await page.getByRole("button", { name: "Nova Transação" }).click();
+        await expect(page.getByText("Transação criada com sucesso.")).toBeVisible();
+    }
+
+    async function expectDashboardBaseline() {
+        await page.goto("/dashboard");
+        await page.getByLabel("Período", { exact: true }).selectOption("custom");
+        await page.getByLabel("Data Inicial").fill("2028-02-01");
+        await page.getByLabel("Data Final").fill("2028-02-29");
+        await page.getByRole("button", { name: "Aplicar", exact: true }).click();
+
+        const metrics = [
+            ["Saldo", "R$ -20,05"],
+            ["Total De Receitas", "R$ 0,00"],
+            ["Total De Despesas", "R$ 20,05"],
+        ];
+        for (const [label, value] of metrics) {
+            const metric = page.getByText(label, { exact: true }).locator("xpath=following-sibling::p");
+            await expect(metric).toHaveText(value);
+        }
+    }
+
+    await createExpense("2028-02-29", "Educação", "20.05");
+    await createExpense("2028-03-01", "Março", "99.99");
+    await expectDashboardBaseline();
 
     const day = page.getByRole("link", { name: "Dia 29: 1 lançamento" });
     const monthlySummary = page.locator('dl[aria-label="Resumo do mês"] dd');
@@ -68,6 +92,7 @@ test("CSV preview leaves the same day's calendar and history unchanged", async (
     await expect(preview.getByRole("row", { name: /Ajuste inválido.*Data inválida/ })).toHaveCount(1);
     await expectNoHorizontalPageScroll();
 
+    await expectDashboardBaseline();
     await page.goto("/calendar?month=2028-02");
     await expectCalendarBaseline();
     await day.click();
