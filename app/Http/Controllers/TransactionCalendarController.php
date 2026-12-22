@@ -35,6 +35,11 @@ final class TransactionCalendarController extends Controller
 
         return response()->view('calendar.index', MonthlyTransactionActivity::for($request->user(), $start) + [
             'month' => $month,
+            'dashboardRange' => [
+                'period' => 'custom',
+                'start_date' => $start->toDateString(),
+                'end_date' => $start->endOfMonth()->toDateString(),
+            ],
             'monthLabel' => $start->locale('pt_BR')->translatedFormat('F \d\e Y'),
             'today' => $today->toDateString(),
             'currentMonth' => $currentMonth,

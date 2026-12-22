@@ -39,6 +39,10 @@
                 @endforeach
             </dl>
 
+            <a href="{{ route('dashboard', $dashboardRange).'#financeChart' }}" class="inline-flex min-h-10 items-center text-sm font-medium text-emerald-800 underline dark:text-emerald-300">
+                Ver gráfico deste mês
+            </a>
+
             <p class="text-sm text-slate-600 dark:text-slate-300">Os dias com lançamentos têm um link para o resumo abaixo.</p>
             <table class="w-full table-fixed border-collapse text-center text-xs text-slate-700 dark:text-slate-200 sm:text-sm" aria-labelledby="calendar-month">
                 <thead>

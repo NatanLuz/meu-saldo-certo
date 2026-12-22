@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 test("opens the monthly calendar and navigates to a single day's transactions", async ({ page, baseURL, isMobile }, info) => {
+    if (isMobile) {
+        await page.setViewportSize({ width: 320, height: 740 });
+    }
     await page.route("**/*", route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
     await page.goto("/register");
     await page.getByLabel("Nome", { exact: true }).fill("Conta do calendário");
@@ -28,6 +31,18 @@ test("opens the monthly calendar and navigates to a single day's transactions", 
     await page.getByRole("button", { name: "Ver mês", exact: true }).click();
     await expect(page.getByRole("heading", { name: "fevereiro de 2028" })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+
+    await page.getByRole("link", { name: "Ver gráfico deste mês" }).click();
+    const dashboard = new URL(page.url());
+    expect(dashboard.pathname).toBe("/dashboard");
+    expect(dashboard.hash).toBe("#financeChart");
+    expect(dashboard.searchParams.get("period")).toBe("custom");
+    expect(dashboard.searchParams.get("start_date")).toBe("2028-02-01");
+    expect(dashboard.searchParams.get("end_date")).toBe("2028-02-29");
+    await expect(page.getByRole("img", { name: "Gráfico de receitas e despesas" })).toBeVisible();
+    await expect(page.getByText("Total De Despesas", { exact: true }).locator("xpath=following-sibling::p")).toHaveText("R$ 20,05");
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "fevereiro de 2028" })).toBeVisible();
 
     await page.getByRole("link", { name: "Próximo mês" }).click();
     await expect(page.getByText("Nenhum lançamento neste mês.")).toBeVisible();
