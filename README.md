@@ -1,4 +1,4 @@
-# Meu Saldo Certo
+## Meu Saldo Certo
 
 A personal finance app for tracking income, expenses, and balances for you control and expenses.
 
