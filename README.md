@@ -1,15 +1,25 @@
 ## Meu Saldo Certo
 
-A personal finance app for tracking income, expenses, and balances for you control and expenses.
+A personal finance app to track income, expenses, and your balance. It helps you answer three everyday questions: where did my money go, how much is left, and am I close to my spending limit?
 
-![Meu Saldo Certo dashboard](screenshots/dashboard.png)
+Record income and expenses, set a monthly limit for a category, and use the dashboard to see what is left. Compare the same number of days across two months, or filter your transaction history and export those same results to a spreadsheet.
+
+[See the dashboard demo](#dashboard-demo) · [Run locally](#local-development) · [Read about CSV export](#csv-export)
+
+## Dashboard demo
+
+![Meu Saldo Certo dashboard showing an Educação budget of R$ 100,25, with R$ 80,20 spent and R$ 20,05 remaining](screenshots/dashboard-budget-alert.png)
+
+*Screenshot from the running app with fictional data.*
+
+The budget alert appears at **80% of the monthly category limit**. In this example, spending **R$ 80,19** against an Educação budget of **R$ 100,25** shows no alert; **R$ 80,20** does. The [automated threshold test](tests/Feature/MonthlyBudgetAlertsTest.php) checks that one-cent boundary and distinguishes reaching the limit from exceeding it.
 
 ## Features
 
 - Account registration, login, password recovery, and profile management.
 - Create, edit, and delete income and expense transactions with a date, amount, and category.
 - Suggest existing categories for each transaction type while allowing new names. Reuse an exact name within the account and type, without rewriting previous transactions.
-- Browse transactions with preset or custom dates applied before pagination.
+- Search transactions by category name or exact amount, combined with preset or custom dates. The filters apply before pagination and carry over to CSV export.
 - View your balance, income and expense totals, and a comparison chart on the dashboard.
 - Filter by the last 7 or 30 calendar days (including today), current month, full history, or a custom date range. The history chart keeps months from different years separate.
 - User-specific data and authorization that prevents changes to other users' transactions.
@@ -105,6 +115,8 @@ For a future standalone PHP/MariaDB demo, see the [alwaysdata Free runbook](docs
 ## CSV export
 
 On the transactions page, filter by date, a category name (or part of it), or an exact amount. Decimal comma and decimal point are both accepted without thousands separators. Select **Exportar CSV** to download the same filtered results. The file includes all matching entries from the signed-in account, across all pages, and keeps the active travel or fitness filter. It uses UTF-8, semicolon separators, ISO dates and a decimal comma for amounts in BRL. If the filters match no entries, the file contains only its headers.
+
+Use **Prévia de importação CSV** to check a file without saving any transactions or categories. It validates the app's own export format and flags possible duplicates. See the [CSV preview guide](docs/csv-import-preview.md) for supported files and limits.
 
 ## Screenshots
 
