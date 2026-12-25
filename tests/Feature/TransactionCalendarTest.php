@@ -65,6 +65,58 @@ class TransactionCalendarTest extends TestCase
             ->assertDontSeeText('Outra conta')->assertDontSeeText('999,99');
     }
 
+    public function test_a_single_day_history_suggests_that_date_without_changing_other_periods(): void
+    {
+        config(['app.calendar_timezone' => 'America/Sao_Paulo']);
+        $this->travelTo(Carbon::parse('2026-12-02 01:00:00', 'UTC'));
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $this->entry($user, '2028-02-29', '20.05', 'Educação');
+        $this->entry($user, '2028-03-01', '99.99', 'Próximo mês');
+        $this->entry($other, '2028-02-29', '999.99', 'Outra conta');
+
+        $filters = ['period' => 'custom', 'start_date' => '2028-02-29', 'end_date' => '2028-02-29'];
+        $history = route('transactions.index', $filters);
+        $this->actingAs($user)->get($history)->assertOk()
+            ->assertSee('id="date" name="date" type="date" value="2028-02-29"', false)
+            ->assertViewHas('transactions', fn ($rows) => $rows->total() === 1)
+            ->assertDontSeeText('Próximo mês')->assertDontSeeText('Outra conta');
+
+        $this->entry($user, '2028-02-29', '0.10', 'Educação');
+        $this->get(route('calendar.index', ['month' => '2028-02']))->assertOk()
+            ->assertViewHas('days', ['2028-02-29' => ['income' => 0, 'expense' => 2015, 'count' => 2]])
+            ->assertViewHas('totals', ['income' => 0, 'expense' => 2015]);
+        $this->get(route('dashboard', ['period' => 'custom', 'start_date' => '2028-02-01', 'end_date' => '2028-02-29']))
+            ->assertOk()->assertViewHas('expenseTotal', '20.15');
+
+        foreach ([
+            [],
+            ['period' => 'custom', 'start_date' => '2028-02-29'],
+            ['period' => 'custom', 'end_date' => '2028-02-29'],
+            ['period' => 'custom', 'start_date' => '2028-02-28', 'end_date' => '2028-02-29'],
+            ['period' => 'all', 'start_date' => '2028-02-29', 'end_date' => '2028-02-29'],
+            ['period' => 'this_month'],
+        ] as $range) {
+            $this->get(route('transactions.index', $range))->assertOk()
+                ->assertSee('id="date" name="date" type="date" value="2026-12-01"', false);
+        }
+
+        $this->get(route('transactions.index', ['period' => 'custom', 'start_date' => '2027-02-29', 'end_date' => '2027-02-29']))
+            ->assertUnprocessable()->assertDontSee('name="date" type="date"', false);
+
+        $this->from($history)->post(route('transactions.store'), [
+            'type' => Transaction::TYPE_EXPENSE,
+            'amount' => '0.00',
+            'date' => '2028-02-28',
+            'category_name' => 'Educação',
+        ])->assertRedirect($history)->assertSessionHasErrors('amount');
+
+        $this->get($history)->assertOk()
+            ->assertSee('id="date" name="date" type="date" value="2028-02-28"', false);
+        $this->assertSame(3, $user->transactions()->count());
+        $this->assertSame(1, $other->transactions()->count());
+    }
+
     public function test_malformed_month_does_not_silently_show_the_current_month(): void
     {
         $this->actingAs(User::factory()->create());

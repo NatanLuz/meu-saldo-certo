@@ -25,6 +25,8 @@ class TransactionController extends Controller
         $user = $request->user();
         $today = FinancialCalendar::today();
         $period = $request->period($today);
+        $customStartDate = $period->key === Transaction::PERIOD_CUSTOM ? $period->start?->toDateString() : null;
+        $customEndDate = $period->key === Transaction::PERIOD_CUSTOM ? $period->end?->toDateString() : null;
         $focus = ExpenseFocus::fromQuery($request->query('focus'));
         $expensePreset = ExpenseFocus::fromQuery($request->query('new_expense'));
         $transactions = TransactionHistory::query($user, $period, $focus, $request->categorySearch(), $request->amountSearch())
@@ -38,11 +40,14 @@ class TransactionController extends Controller
             'amountSearch' => $request->query('amount'),
             'categorySuggestions' => $this->categories->suggestions($user),
             'today' => $today->toDateString(),
+            'newTransactionDate' => $customStartDate !== null && $customStartDate === $customEndDate
+                ? $customStartDate
+                : $today->toDateString(),
             'expenseFocus' => $focus,
             'expensePreset' => $expensePreset,
             'selectedPeriod' => $period->key,
-            'customStartDate' => $period->key === Transaction::PERIOD_CUSTOM ? $period->start?->toDateString() : null,
-            'customEndDate' => $period->key === Transaction::PERIOD_CUSTOM ? $period->end?->toDateString() : null,
+            'customStartDate' => $customStartDate,
+            'customEndDate' => $customEndDate,
             'periodOptions' => Transaction::periodOptions(),
         ]);
     }
