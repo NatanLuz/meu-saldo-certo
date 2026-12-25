@@ -57,4 +57,17 @@ test("opens the monthly calendar and navigates to a single day's transactions", 
     expect(url.searchParams.get("start_date")).toBe("2028-02-29");
     expect(url.searchParams.get("end_date")).toBe("2028-02-29");
     await expect(page.getByRole("row", { name: /Educação/ })).toContainText("20,05");
+
+    // A second expense entered from this history page must keep the selected day.
+    await expect(page.locator("#date")).toHaveValue("2028-02-29");
+    await page.locator("#type").selectOption("expense");
+    await page.locator("#category_name").fill("Educação");
+    await page.locator("#amount").fill("0.10");
+    await page.getByRole("button", { name: "Nova Transação" }).click();
+    await expect(page.getByText("Transação criada com sucesso.")).toBeVisible();
+
+    await page.goto("/calendar?month=2028-02");
+    await expect(page.getByRole("link", { name: "Dia 29: 2 lançamentos" })).toBeVisible();
+    await page.getByRole("link", { name: "Ver gráfico deste mês" }).click();
+    await expect(page.getByText("Total De Despesas", { exact: true }).locator("xpath=following-sibling::p")).toHaveText("R$ 20,15");
 });
