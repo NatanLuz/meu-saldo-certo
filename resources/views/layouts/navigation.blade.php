@@ -13,12 +13,15 @@
                 </div>
 
                 <!-- links de navegação -->
-                <div class="hidden items-center space-x-8 sm:flex">
+                <div class="hidden items-center space-x-4 sm:flex lg:space-x-8">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         Painel
                     </x-nav-link>
                     <x-nav-link :href="route('transactions.index')" :active="request()->routeIs('transactions.*')">
                         Transações
+                    </x-nav-link>
+                    <x-nav-link :href="route('calendar.index')" :active="request()->routeIs('calendar.*')">
+                        Calendário
                     </x-nav-link>
                     <x-nav-link :href="route('budgets.index')" :active="request()->routeIs('budgets.*')">
                         Orçamentos
@@ -28,7 +31,7 @@
             </div>
 
             <!-- Brand central como no layout final do print -->
-            <div class="hidden sm:flex items-center justify-center flex-1 px-6">
+            <div class="hidden lg:flex items-center justify-center flex-1 px-6">
                 <span class="text-base font-bold tracking-tight text-green-600 md:text-lg">Meu Saldo Certo</span>
             </div>
 
@@ -90,6 +93,9 @@
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('transactions.index')" :active="request()->routeIs('transactions.*')">
                 Transações
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('calendar.index')" :active="request()->routeIs('calendar.*')">
+                Calendário
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('budgets.index')" :active="request()->routeIs('budgets.*')">
                 Orçamentos

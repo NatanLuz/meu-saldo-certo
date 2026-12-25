@@ -87,6 +87,41 @@ class MonthlyReportTest extends TestCase
             ->assertDontSeeText('Grupo 1')->assertDontSeeText('Somente no mês anterior');
     }
 
+    public function test_leap_month_totals_match_the_chart_calendar_and_printable_report(): void
+    {
+        config(['app.calendar_timezone' => 'America/Sao_Paulo']);
+        $this->travelTo(Carbon::parse('2028-03-01 02:30:00', 'UTC'));
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+
+        $this->entry($user, 'Receita teste', '2028-02-01', '50.10', Transaction::TYPE_INCOME);
+        $this->entry($user, 'Educação', '2028-02-29', '20.05');
+        $this->entry($user, 'Mês anterior', '2028-01-30', '111.11');
+        $this->entry($user, 'Próximo mês', '2028-03-01', '222.22');
+        $this->entry($other, 'Outra conta', '2028-02-29', '333.33');
+
+        $filters = ['period' => 'custom', 'start_date' => '2028-02-01', 'end_date' => '2028-02-29'];
+        $dashboard = $this->actingAs($user)->get(route('dashboard', $filters))->assertOk();
+        $chart = $dashboard->viewData('monthlyData');
+        $this->assertCount(29, $chart['labels']);
+        $this->assertSame('01/02/2028', $chart['labels'][0]);
+        $this->assertSame('29/02/2028', $chart['labels'][28]);
+        $this->assertSame(50.10, $chart['income'][0]);
+        $this->assertSame(20.05, $chart['expense'][28]);
+        $dashboard->assertSee(json_encode($chart, JSON_THROW_ON_ERROR));
+
+        $calendar = $this->get(route('calendar.index', ['month' => '2028-02']))->assertOk()->viewData('totals');
+        $this->assertSame(['income' => 5010, 'expense' => 2005], $calendar);
+        $this->assertSame($calendar['income'], (int) round(array_sum($chart['income']) * 100));
+        $this->assertSame($calendar['expense'], (int) round(array_sum($chart['expense']) * 100));
+
+        $report = $this->get(route('reports.monthly', $filters))->assertOk()
+            ->assertSeeText('01/02/2028 a 29/02/2028')->assertSeeText('30,05')
+            ->viewData('report');
+        $this->assertSame($calendar + ['balance' => 3005], $report['current']);
+        $this->assertSame(0, $report['previous']['expense']);
+    }
+
     private function entry(User $user, string $label, string $date, string $amount, string $type = Transaction::TYPE_EXPENSE): void
     {
         $category = $user->categories()->create(['name' => $label, 'type' => $type]);
